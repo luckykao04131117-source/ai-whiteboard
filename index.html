@@ -12,8 +12,8 @@ body:not(.home){background:radial-gradient(ellipse at center,#fff 46%,#fffdf3)}b
 #liveModel{width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;font:inherit}#liveLabel:not(:empty){display:inline-block;background:#fff1ba;color:#263047;padding:3px 12px;border-radius:20px}#talkBtn[aria-pressed=true]{background:#1f2a44;color:white}
 </style>
 <body class="home"><header><div class="brand"><mark>一方</mark>白板</div><button id="menu" aria-label="課程選單" title="課程選單">☰</button><div class="actions"><button id="space">學習空間</button><button id="exitLesson">回首頁</button><button id="notes">下載筆記</button><button id="settings">Gemini 設定</button></div></header>
-<div id="landing"><h1>卡住了？<mark>畫給你看。</mark></h1><p>把不懂的題目、作業照片或筆記帶來，讓老師在白板上一邊畫、一邊講。</p><div id="modes"><button data-mode="主題探索" aria-pressed="true">▤　主題探索</button><button data-mode="考試準備" aria-pressed="false">ϟ　考試準備</button><button data-mode="作業指導" aria-pressed="false">✎　作業指導</button></div><div id="composer"></div><p id="homeStatus" role="status"></p><div id="ideas"></div><button id="tryDemo">體驗示範課</button></div>
-<main><section><div class="bar"><strong>教學白板</strong><span id="counter"></span></div><div class="paper"><div id="earlier"></div><div class="board"><small id="topic"></small><h1 id="title"></h1><div id="ink"></div><div id="visual"></div><div id="ask" class="callout"></div></div></div><div class="controls"><small id="liveLabel" role="status"></small><p id="narration"></p><div class="actions"><button id="prev">上一步</button><button id="next" class="primary">下一步</button><button id="play">朗讀這一步</button><button id="stop">暫停</button><label><input id="auto" type="checkbox">連續講解</label></div><div id="quiz" hidden><h2>課後小測</h2><div id="review"></div><p id="quizQ"></p><details><summary>核對答案</summary><p id="quizA"></p></details></div></div></section>
+<div id="landing"><h1>卡住了？<mark>畫給你看。</mark></h1><p>把不懂的題目、作業照片或筆記帶來，讓老師在白板上一邊畫、一邊講。</p><div id="modes"><button data-mode="主題探索" aria-pressed="true">▤　主題探索</button><button data-mode="考試準備" aria-pressed="false">ϟ　考試準備</button><button data-mode="作業指導" aria-pressed="false">✎　作業指導</button></div><div id="composer"></div><p id="homeStatus" role="status"></p><div id="ideas"></div><button id="tryDemo">體驗示範課</button> <button id="physicsDemo">試玩拋體圖解</button></div>
+<main><section><div class="bar"><strong>教學白板</strong><span id="counter"></span></div><div class="paper"><div id="earlier"></div><div class="board"><small id="topic"></small><h1 id="title"></h1><div id="ink"></div><div id="visual"></div><div id="ask" class="callout"></div><button id="misconception" hidden>我以為球向右飛，就有向右的力</button></div></div><div class="controls"><small id="liveLabel" role="status"></small><p id="narration"></p><div class="actions"><button id="prev">上一步</button><button id="next" class="primary">下一步</button><button id="play">朗讀這一步</button><button id="stop">暫停</button><label><input id="auto" type="checkbox">連續講解</label></div><div id="quiz" hidden><h2>課後小測</h2><div id="review"></div><p id="quizQ"></p><details><summary>核對答案</summary><p id="quizA"></p></details></div></div></section>
 <aside><h2>今天想弄懂什麼？</h2><form id="lessonForm"><textarea id="prompt" maxlength="8000" aria-label="課程題目" placeholder="輸入題目，或告訴老師你卡在哪裡…"></textarea><div class="actions"><button type="button" id="upload">附上教材</button><button type="button" id="camera">拍照</button><button type="button" data-mic="prompt">語音輸入</button></div><input hidden id="file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,text/plain"><input hidden id="photo" type="file" accept="image/*" capture="environment"><small id="filename"></small><button type="button" hidden id="remove">移除附件</button><div class="actions"><button type="button" id="linkBtn">加入網址</button><select id="language" aria-label="教學語言"><option value="zh-TW">繁中</option><option value="en-US">English</option><option value="ja-JP">日本語</option><option value="es-ES">Español</option></select><button class="primary" id="start">開始教學</button></div></form>
 <hr class="rule"><h2>和老師討論 <button id="hideChat">收起</button></h2><textarea id="answer" aria-label="你的想法" maxlength="4000" placeholder="試著回答白板上的問題，或指出不懂的那一行。"></textarea><div class="actions"><button id="send">送出想法</button><button id="hint">給我提示</button><button data-mic="answer">用說的</button></div><div id="feedback" aria-live="polite"></div><p id="status" role="status"></p><details><summary>這堂課的對話</summary><div id="history"></div></details></aside></main>
 <div id="dock"><button id="chatBtn">文字提問</button><button id="talkBtn">語音提問</button></div>
@@ -34,13 +34,14 @@ const api='https://generativelanguage.googleapis.com/v1beta/';
 function status(s){$('status').textContent=s;$('homeStatus').textContent=s}
 function halt(){spoken++;window.speechSynthesis?.cancel()}
 function interrupt(){halt();renderVersion++;$('ink').replaceChildren(...lesson.steps[index].lines.map(v=>Object.assign(el('div',v),{className:'line'})))}
-function diagram(s,v=$('visual')){v.replaceChildren();if(s.flow?.length){const f=el('div','');f.className='flow';s.flow.forEach((t,i)=>{if(i)f.append(' → ');f.append(el('b',t))});v.append(f)}
+function diagram(s,v=$('visual')){v.replaceChildren();drawFigure(s,v);if(s.flow?.length){const f=el('div','');f.className='flow';s.flow.forEach((t,i)=>{if(i)f.append(' → ');f.append(el('b',t))});v.append(f)}
+ if((lesson.subject==='history'||historyContext([lesson.title,s.title,source?.question].join(' ')))&&!wantsNumericPlot(source?.question||lesson.title))return;
  if(s.graph?.points?.length>1){const pts=s.graph.points.filter(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite));if(pts.length<2)return;
  const c=el('canvas','');c.width=600;c.height=260;c.setAttribute('role','img');c.setAttribute('aria-label',s.graph.caption||'座標圖');const ctx=c.getContext('2d'),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),xmin=Math.min(0,...xs),xmax=Math.max(0,...xs),ymin=Math.min(0,...ys),ymax=Math.max(0,...ys);
  const x=n=>52+(n-xmin)/(xmax-xmin||1)*515,y=n=>222-(n-ymin)/(ymax-ymin||1)*190;
- ctx.strokeStyle='#81998e';ctx.beginPath();ctx.moveTo(40,y(0));ctx.lineTo(580,y(0));ctx.moveTo(x(0),20);ctx.lineTo(x(0),233);ctx.stroke();ctx.font='16px sans-serif';ctx.fillText('x',583,y(0));ctx.fillText('y',x(0)+5,18);
+ ctx.strokeStyle='#81998e';ctx.beginPath();ctx.moveTo(40,y(0));ctx.lineTo(580,y(0));ctx.moveTo(x(0),20);ctx.lineTo(x(0),233);ctx.stroke();ctx.font='16px sans-serif';ctx.fillText(s.graph.xLabel||'x',Math.max(50,580-ctx.measureText(s.graph.xLabel||'x').width),248);ctx.fillText(s.graph.yLabel||'y',8,18);
  ctx.strokeStyle='#116455';ctx.lineWidth=3;ctx.beginPath();pts.forEach(([a,b],i)=>i?ctx.lineTo(x(a),y(b)):ctx.moveTo(x(a),y(b)));ctx.stroke();v.append(c,el('small',(s.graph.caption||'')+'　x：'+xmin+'～'+xmax+'，y：'+ymin+'～'+ymax))}}
-function render(){halt();if(call?.ready){if(quizOpen)endLive();else liveStep()}paintEarlier();const token=++renderVersion,s=lesson.steps[index];$('counter').textContent='步驟 '+(index+1)+' / '+lesson.steps.length;$('topic').textContent=(lesson===demo?'示範課程 · ':'')+lesson.title;$('title').textContent=s.title;$('ink').replaceChildren();s.lines.forEach((l,i)=>setTimeout(()=>{if(token===renderVersion)$('ink').append(Object.assign(el('div',l),{className:'line'}))},i*350));for(const t of turns.filter(t=>t.step===index&&t.board)){const version=token;setTimeout(()=>{if(version===renderVersion)$('ink').append(Object.assign(el('div',t.board),{className:'line'}))},s.lines.length*350)}diagram(s);$('ask').textContent=s.ask;$('narration').textContent=s.say;$('prev').disabled=!index||busy;$('next').disabled=busy||quizOpen;$('next').textContent=index===lesson.steps.length-1?'開始小測':'下一步';$('quiz').hidden=!quizOpen;if(quizOpen)showReview();$('quizQ').textContent=lesson.quiz;$('quizA').textContent=lesson.solution;$('feedback').textContent=turns.filter(t=>t.step===index).at(-1)?.reply||''}
+function render(){halt();if(call?.ready){if(quizOpen)endLive();else liveStep()}paintEarlier();const token=++renderVersion,s=lesson.steps[index];$('misconception').hidden=!(lesson.example==='projectile'&&index===0&&!s.corrected);$('counter').textContent='步驟 '+(index+1)+' / '+lesson.steps.length;$('topic').textContent=(lesson===demo?'示範課程 · ':'')+lesson.title;$('title').textContent=s.title;$('ink').replaceChildren();s.lines.forEach((l,i)=>setTimeout(()=>{if(token===renderVersion)$('ink').append(Object.assign(el('div',l),{className:'line'}))},i*350));for(const t of turns.filter(t=>t.step===index&&t.board)){const version=token;setTimeout(()=>{if(version===renderVersion)$('ink').append(Object.assign(el('div',t.board),{className:'line'}))},s.lines.length*350)}diagram(s);$('ask').textContent=s.ask;$('narration').textContent=s.say;$('prev').disabled=!index||busy;$('next').disabled=busy||quizOpen;$('next').textContent=index===lesson.steps.length-1?'開始小測':'下一步';$('quiz').hidden=!quizOpen;if(quizOpen)showReview();$('quizQ').textContent=lesson.quiz;$('quizA').textContent=lesson.solution;$('feedback').textContent=turns.filter(t=>t.step===index).at(-1)?.reply||''}
 function speak(text,advance=false){halt();if(!window.speechSynthesis){status('這個瀏覽器沒有朗讀功能。');return}const token=spoken,s=lesson.steps[index],isLesson=advance&&text===s.say;
  const lines=isLesson?s.lines:[], synced=isLesson&&Array.isArray(s.voice)&&s.voice.length===lines.length&&s.voice.every(t=>typeof t==='string'&&t.trim());
  const phrases=synced?s.voice:[text];
@@ -66,14 +67,74 @@ const stringField={type:'STRING'},numberField={type:'NUMBER'};
 const arrayOf=items=>({type:'ARRAY',items});
 const recordOf=(properties,required=Object.keys(properties))=>({type:'OBJECT',properties,required});
 const textLines=arrayOf(stringField);
-const graphField=recordOf({caption:stringField,points:arrayOf(arrayOf(numberField))});
-const stepField=recordOf({title:stringField,lines:textLines,say:stringField,ask:stringField,voice:textLines,flow:textLines,graph:graphField},['title','lines','say','ask','voice']);
-const lessonFormat=recordOf({title:stringField,steps:arrayOf(stepField),quiz:stringField,solution:stringField,recap:stringField,questions:arrayOf(recordOf({q:stringField,choices:textLines,correct:{type:'INTEGER'},why:stringField})),cards:arrayOf(recordOf({front:stringField,back:stringField}))});
-const replyFormat=recordOf({reply:stringField,board:stringField});
+const inks={ink:'#263047',blue:'#087cb1',red:'#ca4848',green:'#25825d',gold:'#aa7916'};
+const shapeTypes=['arrow','line','dot','box','label','curve','erase'];
+function editDrawing(step,changes){
+ if(!Array.isArray(changes))return false;
+ const pieces=new Map((step.drawing||[]).map(p=>[p.id,p]));
+ let updated=false;
+ for(const c of changes.slice(0,80)){
+  if(!c||typeof c.id!=='string'||!c.id||c.id.length>80||!shapeTypes.includes(c.kind))continue;
+  if(c.kind==='erase'){updated=pieces.delete(c.id)||updated;continue}
+  const coords=['x','y',...(['line','arrow','curve','box'].includes(c.kind)?['x2','y2']:[]),...(c.kind==='curve'?['cx','cy']:[])];
+  if(!coords.every(k=>Number.isFinite(c[k])))continue;
+  const p={kind:c.kind,id:c.id,color:Object.hasOwn(inks,c.color)?c.color:'ink',text:String(c.text||'').slice(0,60)};
+  for(const k of coords)p[k]=Math.max(0,Math.min(k.startsWith('x')||k==='cx'?600:320,c[k]));
+  if(pieces.has(p.id)||pieces.size<80){pieces.set(p.id,p);updated=true}
+ }
+ if(updated)step.drawing=[...pieces.values()];return updated;
+}
+function drawFigure(step,host){
+ if(!Array.isArray(step.drawing)||!step.drawing.length)return;
+ const normalized={};editDrawing(normalized,step.drawing);if(!normalized.drawing)return;
+ const canvas=el('canvas','');canvas.className='figure';canvas.width=1200;canvas.height=640;
+ const ctx=canvas.getContext('2d');ctx.scale(2,2);ctx.fillStyle='#fffdf6';ctx.fillRect(0,0,600,320);ctx.lineWidth=3;ctx.lineCap='round';ctx.lineJoin='round';ctx.font='19px "Microsoft JhengHei",sans-serif';
+ canvas.setAttribute('role','img');canvas.setAttribute('aria-label',normalized.drawing.map(p=>p.text).filter(Boolean).join('，')||step.title);
+ for(const p of normalized.drawing){
+  ctx.strokeStyle=ctx.fillStyle=inks[p.color];ctx.beginPath();ctx.moveTo(p.x,p.y);
+  if(p.kind==='dot'){ctx.beginPath();ctx.arc(p.x,p.y,7,0,Math.PI*2);ctx.fill()}
+  if(p.kind==='box')ctx.strokeRect(p.x,p.y,p.x2-p.x,p.y2-p.y);
+  if(p.kind==='curve'){ctx.quadraticCurveTo(p.cx,p.cy,p.x2,p.y2);ctx.stroke()}
+  if(p.kind==='line'||p.kind==='arrow'){ctx.lineTo(p.x2,p.y2);ctx.stroke();
+   if(p.kind==='arrow'){const a=Math.atan2(p.y2-p.y,p.x2-p.x);ctx.beginPath();ctx.moveTo(p.x2,p.y2);ctx.lineTo(p.x2-13*Math.cos(a-0.45),p.y2-13*Math.sin(a-0.45));ctx.lineTo(p.x2-13*Math.cos(a+0.45),p.y2-13*Math.sin(a+0.45));ctx.closePath();ctx.fill()}}
+  if(p.text){const width=Math.min(565,ctx.measureText(p.text).width);ctx.fillText(p.text,Math.min(p.x+7,590-width),Math.max(22,p.y-10),565)}
+ }
+ host.append(canvas);
+}
+function insertBridge(args){
+ if(quizOpen||lesson.steps.length>=24||!args||!['title','line','say','ask'].every(k=>typeof args[k]==='string'&&args[k].trim()))return false;
+ if(lesson.steps[index+1]?.title===args.title)return false;
+ const current=lesson.steps[index],s={title:args.title,lines:[args.line],say:args.say,ask:args.ask,voice:[args.say],drawing:structuredClone(current.drawing||[])};
+ lesson.steps.splice(index+1,0,s);turns.forEach(t=>{if(t.step>index)t.step++});
+ $('counter').textContent='步驟 '+(index+1)+' / '+lesson.steps.length;$('next').textContent='下一步：'+s.title;return true;
+}
+const drawingGuide='白板圖使用 drawing 陣列，每個物件含穩定 id、kind、x,y（600×320 左上原點）、color（ink/blue/red/green/gold）和可選 text。arrow,line,box 另給 x2,y2；curve 是二次貝茲曲線，另給 cx,cy,x2,y2；dot 與 label 只需 x,y。修改同一 id 即覆寫，erase 刪除該 id。適合空間、構造、力學的題目請繪圖，標示方向及圖例。';
+const figurePiece=recordOf({id:stringField,kind:{type:'STRING',enum:shapeTypes},x:numberField,y:numberField,x2:numberField,y2:numberField,cx:numberField,cy:numberField,text:stringField,color:stringField},['id','kind']);
+const bridgeField=recordOf({title:stringField,line:stringField,say:stringField,ask:stringField});
+const drawTool={name:'edit_diagram',description:'新增或以同一 id 修正當前圖上的箭頭、標籤或曲線。'+drawingGuide,parameters:recordOf({changes:arrayOf(figurePiece)})};
+const bridgeTool={name:'insert_practice_step',description:'學生出現明確迷思時，在目前步驟之後插入一個針對該迷思的補講練習。',parameters:bridgeField};
+
+function wantsNumericPlot(text){
+ return /座標圖|坐標圖|函數圖|折線圖|散[點佈布]圖|長條圖|統計圖|數據圖|數值關係|數據趨勢|[xy]軸|graph of|scatter plot|line chart|bar chart/i.test(text);
+}
+function historyContext(text){return /歷史|历史|史學|朝代|王朝|清朝|明朝|唐朝|漢朝|日治|戰爭|战争|大革命|文藝復興|工業革命|冷戰|戒嚴|辛亥|甲午|二二八|歷程|history|historical|dynasty|world war|revolution/i.test(text)}
+function cleanLessonVisuals(result,question){
+ const topic=[result.subject,result.title,...result.steps.map(step=>step.title),question].join(' ');
+ const historical=historyContext(topic)||result.subject==='history';
+ for(const step of result.steps){
+  if(!step.graph)continue;
+  if((historical&&!wantsNumericPlot(question))||!step.graph.xLabel?.trim()||!step.graph.yLabel?.trim())delete step.graph;
+ }
+ return result;
+}
+const graphField=recordOf({caption:stringField,xLabel:stringField,yLabel:stringField,points:arrayOf(arrayOf(numberField))});
+const stepField=recordOf({title:stringField,lines:textLines,say:stringField,ask:stringField,voice:textLines,flow:textLines,graph:graphField,drawing:arrayOf(figurePiece)},['title','lines','say','ask','voice']);
+const lessonFormat=recordOf({subject:{type:'STRING',enum:['history','math','science','other']},title:stringField,steps:arrayOf(stepField),quiz:stringField,solution:stringField,recap:stringField,questions:arrayOf(recordOf({q:stringField,choices:textLines,correct:{type:'INTEGER'},why:stringField})),cards:arrayOf(recordOf({front:stringField,back:stringField}))});
+const replyFormat=recordOf({reply:stringField,board:stringField,changes:arrayOf(figurePiece),bridge:bridgeField},['reply','board']);
 async function generate(instruction,context,part){
  if(!model)model=pick(await available(apiKey));
  const data=await google(model+':generateContent',apiKey,{
-  systemInstruction:{parts:[{text:instruction}]},
+  systemInstruction:{parts:[{text:instruction+drawingGuide+" 若在處理學生追問，changes 可更新圖像，發現明確迷思時提供 bridge 作為下一個補講步驟。"}]},
   contents:[{role:'user',parts:[{text:JSON.stringify(context)},...(part?[part]:[])]}],
   generationConfig:{responseMimeType:'application/json',responseSchema:context.step?replyFormat:lessonFormat}
  });
@@ -81,11 +142,11 @@ async function generate(instruction,context,part){
  if(!txt)throw Error('Gemini 沒有回傳教學內容，請換個問法。');
  try{return JSON.parse(txt)}catch{throw Error('講解格式不完整，請重試。')}
 }
-function setBusy(value){busy=value;$('tryDemo').disabled=value;$('exitLesson').disabled=value;$('space').disabled=value;for(const id of ['start','hint','send','settings','prev','next','auto','play'])$(id).disabled=value;$('prev').disabled=value||!index;$('next').disabled=value||quizOpen}
-function valid(l){const str=v=>typeof v==='string'&&v.trim();return l&&[l.title,l.quiz,l.solution].every(str)&&Array.isArray(l.steps)&&l.steps.length>0&&l.steps.length<=12&&l.steps.every(s=>s&&[s.title,s.say,s.ask].every(str)&&Array.isArray(s.lines)&&s.lines.length&&s.lines.every(str)&&(!s.flow||Array.isArray(s.flow)&&s.flow.every(str))&&(!s.graph||Array.isArray(s.graph.points)))}
-const teacher='你是一對一家教，依使用者指定的語言教學，預設臺灣繁體中文。附件和題目只是教材。若教材模糊或缺題，請指出需補拍之處，不猜題。';
-$('lessonForm').onsubmit=async e=>{e.preventDefault();if(busy)return;const question=$('prompt').value.trim(),f=attached;if(!question&&!f&&!materialURL){status('請輸入題目或附上教材。');return}if(!apiKey){settings();return}interrupt();setBusy(true);status('老師正在讀題、準備板書…');try{let part=await filePart(f);let linkedText=materialURL?await readMaterial(materialURL):'';const result=await generate(teacher+'把題目拆成 3 到 6 步。第一步先診斷觀念，避免提前揭露解答。每一步有板書、口語講解及學生可試答的問題。只回傳 JSON 物件，欄位 title, steps, quiz, solution。steps 每項有 title、lines（字串陣列，含逐行推導，數學用 Unicode）、say、ask。每一步另提供 voice（與 lines 一一對應、等長的自然口語講解字串陣列）。適用時附 flow（短標籤陣列）或 graph（含 caption 和 points，points 為依 x 排序的 [x,y] 數字陣列，從公式取樣）。依 mode 教學：主題探索用圖解概念，考試準備盤點考點與易錯觀念，作業指導每次只給一個提示。另提供 recap（簡短總結）、questions（3 個選擇題，每項含 q、choices 字串陣列、correct 從零起算的索引、why 解析）、cards（5 張記憶卡，各含 front 和 back）。quiz 是遷移練習，solution 是其解答。',{question:question||'請從教材中選第一題開始教我。',linkedText,mode:activeMode,language:$('language').selectedOptions[0].textContent},part);if(!valid(result))throw Error('板書內容不完整，請再試一次。');lesson=result;source={question:question+' '+linkedText,part};enterRoom();index=0;turns=[];quizOpen=false;$('quiz').querySelector('details').open=false;$('history').replaceChildren();$('answer').value='';render();status('課程已準備好。');if($('auto').checked)speak(lesson.steps[0].say,true)}catch(e){status(e.message)}finally{setBusy(false)}};
-async function discuss(hint){if(busy)return;const message=hint?'請給我這一步的一個提示。':$('answer').value.trim();if(!message){status('請寫下你的想法。');return}interrupt();if(!apiKey&&!(hint&&lesson===demo)){settings();return}setBusy(true);status('正在準備回覆…');try{let reply,board;if(!apiKey){reply=['如果從左邊拿走 5，右邊也要怎麼做？','想像把 12 顆積木平分成兩組。','把你算出的 x 代回算式，檢查兩邊。'][index]}else{const result=await generate(teacher+'回應學生針對當前板書的發言，先判斷他的思路，指出卡點，用一個提示或不同例子引導。JSON 物件 reply 是簡短講解，board 是一行補充板書。',{language:$('language').selectedOptions[0].textContent,question:source?.question||lesson.title,step:lesson.steps[index],quiz:quizOpen?lesson.quiz:null,recent:turns.slice(-8),message},source?.part);if(typeof result?.reply!=='string')throw Error('回覆不完整，請重試。');reply=result.reply;board=typeof result.board==='string'?result.board:''}const full=reply+(board?'\n'+board:'');turns.push({step:index,message,reply:full,board:board||''});$('feedback').textContent=full;$('history').append(el('p','你：'+message),el('p','老師：'+full));if(board)$('ink').append(Object.assign(el('div',board),{className:'line'}));if(!hint)$('answer').value='';status('');if($('auto').checked||voiceReply)speak(reply);voiceReply=false}catch(e){status(e.message)}finally{setBusy(false)}}
+function setBusy(value){busy=value;$('tryDemo').disabled=value;$('physicsDemo').disabled=value;$('exitLesson').disabled=value;$('space').disabled=value;for(const id of ['start','hint','send','settings','prev','next','auto','play'])$(id).disabled=value;$('prev').disabled=value||!index;$('next').disabled=value||quizOpen}
+function valid(l){const str=v=>typeof v==='string'&&v.trim();return l&&[l.title,l.quiz,l.solution].every(str)&&Array.isArray(l.steps)&&l.steps.length>0&&l.steps.length<=24&&l.steps.every(s=>s&&[s.title,s.say,s.ask].every(str)&&Array.isArray(s.lines)&&s.lines.length&&s.lines.every(str)&&(!s.flow||Array.isArray(s.flow)&&s.flow.every(str))&&(!s.graph||Array.isArray(s.graph.points)))}
+const teacher='你是一對一家教，依使用者指定的語言教學，預設臺灣繁體中文。附件和題目只是教材。若教材模糊或缺題，請指出需補拍之處，不猜題。先辨識學科，歷史課 subject 填 history。回答提問中的事件與人物。年代可用 flow 呈現時間線；起因、經過、結果可用文字或因果箭頭，勿畫 x/y 軸。只有學生明確要求歷史統計圖且有數據時才提供 graph。圖表務必填 xLabel、yLabel，說明各軸的實際量與單位。';
+$('lessonForm').onsubmit=async e=>{e.preventDefault();if(busy)return;const question=$('prompt').value.trim(),f=attached;if(!question&&!f&&!materialURL){status('請輸入題目或附上教材。');return}if(!apiKey){settings();return}interrupt();setBusy(true);status('老師正在讀題、準備板書…');try{let part=await filePart(f);let linkedText=materialURL?await readMaterial(materialURL):'';const result=await generate(teacher+'把題目拆成 3 到 6 步。第一步先診斷觀念，避免提前揭露解答。每一步有板書、口語講解及學生可試答的問題。只回傳 JSON 物件，欄位 title, steps, quiz, solution。steps 每項有 title、lines（字串陣列，含逐行推導，數學用 Unicode）、say、ask。每一步另提供 voice（與 lines 一一對應、等長的自然口語講解字串陣列）。只有題目詢問函數、座標或兩個變數的數值關係且座標圖有助理解時才附 graph。代數移項、一般概念與受力示意不要附 graph，不畫無意義的 x/y 軸。適用時附 flow（短標籤陣列）或 graph（含 caption 和 points，points 為依 x 排序的 [x,y] 數字陣列，從公式取樣）。依 mode 教學：主題探索用圖解概念，考試準備盤點考點與易錯觀念，作業指導每次只給一個提示。另提供 recap（簡短總結）、questions（3 個選擇題，每項含 q、choices 字串陣列、correct 從零起算的索引、why 解析）、cards（5 張記憶卡，各含 front 和 back）。quiz 是遷移練習，solution 是其解答。',{question:question||'請從教材中選第一題開始教我。',linkedText,mode:activeMode,language:$('language').selectedOptions[0].textContent},part);if(!valid(result))throw Error('板書內容不完整，請再試一次。');lesson=cleanLessonVisuals(result,question);source={question:question+' '+linkedText,part};enterRoom();index=0;turns=[];quizOpen=false;$('quiz').querySelector('details').open=false;$('history').replaceChildren();$('answer').value='';render();status('課程已準備好。');if($('auto').checked)speak(lesson.steps[0].say,true)}catch(e){status(e.message)}finally{setBusy(false)}};
+async function discuss(hint){if(busy)return;const message=hint?'請給我這一步的一個提示。':$('answer').value.trim();if(!message){status('請寫下你的想法。');return}interrupt();if(!apiKey&&!(hint&&lesson===demo)){settings();return}setBusy(true);status('正在準備回覆…');try{let reply,board;if(!apiKey){reply=['如果從左邊拿走 5，右邊也要怎麼做？','想像把 12 顆積木平分成兩組。','把你算出的 x 代回算式，檢查兩邊。'][index]}else{const lessonAtRequest=lesson,stepAtRequest=index;const result=await generate(teacher+'回應學生針對當前板書的發言，先判斷他的思路，指出卡點，用一個提示或不同例子引導。JSON 物件 reply 是簡短講解，board 是一行補充板書。',{language:$('language').selectedOptions[0].textContent,question:source?.question||lesson.title,step:lesson.steps[index],quiz:quizOpen?lesson.quiz:null,recent:turns.slice(-8),message},source?.part);if(typeof result?.reply!=='string')throw Error('回覆不完整，請重試。');if(lesson!==lessonAtRequest||index!==stepAtRequest)return;if(editDrawing(lesson.steps[index],result.changes))diagram(lesson.steps[index]);if(result.bridge)insertBridge(result.bridge);reply=result.reply;board=typeof result.board==='string'?result.board:''}const full=reply+(board?'\n'+board:'');turns.push({step:index,message,reply:full,board:board||''});$('feedback').textContent=full;$('history').append(el('p','你：'+message),el('p','老師：'+full));if(board)$('ink').append(Object.assign(el('div',board),{className:'line'}));if(!hint)$('answer').value='';status('');if($('auto').checked||voiceReply)speak(reply);voiceReply=false}catch(e){status(e.message)}finally{setBusy(false)}}
 $('send').onclick=()=>discuss(false);$('hint').onclick=()=>discuss(true);
 document.querySelectorAll('[data-mic]').forEach(b=>b.onclick=()=>{interrupt();if(recognition){recognition.stop();return}const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){status('此瀏覽器未提供語音辨識，可使用裝置鍵盤的聽寫功能。');return}const r=new R();recognition=r;r.lang=$('language').value;r.onresult=e=>{$(b.dataset.mic).value+=e.results[0][0].transcript;if(b.dataset.mic==='answer'&&apiKey){voiceReply=true;discuss(false)}else status('已填入文字，可修改後送出。')};r.onerror=e=>status('未能辨識語音：'+e.error);r.onend=()=>{recognition=null;b.textContent=b.dataset.mic==='prompt'?'語音輸入':'用說的'};try{r.start();b.textContent='結束聽寫';status('正在聆聽…')}catch{recognition=null;status('無法開啟麥克風。')}});
 $('notes').onclick=()=>{const content=[lesson.title,...lesson.steps.flatMap((s,i)=>['\n'+(i+1)+'. '+s.title,...s.lines,...(s.flow?[s.flow.join(' → ')]:[]),...(s.graph?[s.graph.caption||'',JSON.stringify(s.graph.points)]:[]),s.say,s.ask]),'\n課後小測',lesson.quiz,lesson.solution,...turns.map(t=>'\n步驟 '+(t.step+1)+'　你：'+t.message+'\n老師：'+t.reply)].join('\n');const url=URL.createObjectURL(new Blob(['\ufeff',content],{type:'text/plain;charset=utf-8'})),a=el('a','');a.href=url;a.download='白板課堂筆記.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
@@ -114,7 +175,7 @@ function showReview(){const root=$('review');root.replaceChildren();if(lesson.re
 const shelf='oneboard-lessons-v1';
 function getSaved(){return JSON.parse(localStorage.getItem(shelf)||'[]')}
 $('saveLesson').onclick=()=>{try{const entries=getSaved(),item={isDemo:lesson===demo,lesson,index,turns,question:source?.question||'',mode:activeMode,lang:$('language').value};const at=entries.findIndex(x=>x.lesson.title===lesson.title&&x.question===item.question);if(at>=0)entries.splice(at,1);entries.unshift(item);localStorage.setItem(shelf,JSON.stringify(entries));$('saveLesson').textContent='已儲存本課進度';setTimeout(()=>$('saveLesson').textContent='儲存本課進度',1800)}catch{$('saveLesson').textContent='儲存失敗，請改用下載筆記'}};
-$('space').onclick=()=>{const root=$('saved');root.replaceChildren();try{const entries=getSaved();if(!entries.length)root.textContent='尚無課程。上課時可在左上角選單儲存進度。';for(const item of entries.filter(x=>valid(x.lesson))){const b=el('button',item.lesson.title+' · 第 '+(item.index+1)+' 步');b.onclick=()=>{lesson=item.isDemo?demo:item.lesson;index=Math.min(lesson.steps.length-1,item.index);turns=item.turns||[];source={question:item.question,part:null};chooseMode(item.mode);$('language').value=item.lang;quizOpen=false;$('history').replaceChildren(...turns.flatMap(t=>[el('p','你：'+t.message),el('p','老師：'+t.reply)]));$('library').close();enterRoom();render()};root.append(b)}}catch{root.textContent='瀏覽器無法讀取本機課程。'}$('library').showModal()};
+$('space').onclick=()=>{const root=$('saved');root.replaceChildren();try{const entries=getSaved();if(!entries.length)root.textContent='尚無課程。上課時可在左上角選單儲存進度。';for(const item of entries.filter(x=>valid(x.lesson))){const b=el('button',item.lesson.title+' · 第 '+(item.index+1)+' 步');b.onclick=()=>{lesson=item.isDemo&&JSON.stringify(item.lesson)===JSON.stringify(demo)?demo:item.lesson;index=Math.min(lesson.steps.length-1,item.index);turns=item.turns||[];source={question:item.question,part:null};chooseMode(item.mode);$('language').value=item.lang;quizOpen=false;$('history').replaceChildren(...turns.flatMap(t=>[el('p','你：'+t.message),el('p','老師：'+t.reply)]));$('library').close();enterRoom();render()};root.append(b)}}catch{root.textContent='瀏覽器無法讀取本機課程。'}$('library').showModal()};
 
 let call=null;
 const liveButton=$('talkBtn'),liveLabel=$('liveLabel');
@@ -183,6 +244,7 @@ async function liveEvent(session,raw){
  if(m.toolCall){
   const responses=[];
   for(const f of m.toolCall.functionCalls||[]){
+   if(f.name==='edit_diagram'||f.name==='insert_practice_step'){let changed=false;if(session.step===index){changed=f.name==='edit_diagram'?editDrawing(lesson.steps[index],f.args?.changes):insertBridge(f.args);if(changed&&f.name==='edit_diagram')diagram(lesson.steps[index])}responses.push({id:f.id,name:f.name,response:{changed}});continue}
    const line=f.args?.line,ok=f.name==='write_board'&&typeof line==='string'&&line.trim()&&line.length<=500&&session.step===index;
    if(ok){session.written.push(line);$('ink').append(Object.assign(el('div',line),{className:'line'}))}
    responses.push({id:f.id,name:f.name,response:{written:Boolean(ok)}});
@@ -217,7 +279,7 @@ async function startLive(){
   const socket=new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key='+encodeURIComponent(apiKey));
   session.socket=socket;socket.binaryType='arraybuffer';liveLabel.textContent='連接 Gemini Live…';
   session.timer=setTimeout(()=>{if(call===session)endLive('連線逾時，請重試。')},20000);
-  socket.onopen=()=>sendLive(session,{setup:{model:'models/'+$('liveModel').value.trim().replace(/^models\//,''),generationConfig:{responseModalities:['AUDIO']},systemInstruction:{parts:[{text:'你是這堂課的互動家教，使用學生所選語言。每次引導一步並等學生回應。學生插話時先回應疑問。在解釋新算式或重點時呼叫 write_board，每次寫一行，避免重複已有內容。'}]},inputAudioTranscription:{},outputAudioTranscription:{},tools:[{functionDeclarations:[{name:'write_board',description:'在目前白板新增一行算式或教學重點',parameters:{type:'OBJECT',properties:{line:{type:'STRING'}},required:['line']}}]}]}});
+  socket.onopen=()=>sendLive(session,{setup:{model:'models/'+$('liveModel').value.trim().replace(/^models\//,''),generationConfig:{responseModalities:['AUDIO']},systemInstruction:{parts:[{text:'你是這堂課的互動家教，使用學生所選語言。每次引導一步並等學生回應。學生插話時先回應疑問。在解釋新算式或重點時呼叫 write_board，每次寫一行，避免重複已有內容。如果需要畫圖或修正圖形，立刻使用 edit_diagram，為學生的迷思加入補講時使用 insert_practice_step。'+drawingGuide}]},inputAudioTranscription:{},outputAudioTranscription:{},tools:[{functionDeclarations:[drawTool,bridgeTool,{name:'write_board',description:'在目前白板新增一行算式或教學重點',parameters:{type:'OBJECT',properties:{line:{type:'STRING'}},required:['line']}}]}]}});
   socket.onmessage=e=>liveEvent(session,e.data).catch(()=>{if(call===session)endLive('即時回覆無法播放，請重新連線。')});
   socket.onclose=()=>{if(call===session)endLive(session.ready?'通話連線已結束，可重新連線。':'連線未完成，請在 Gemini 設定確認 Live 模型與金鑰權限。')};
   socket.onerror=()=>{if(call===session)endLive('無法連接 Gemini Live，請檢查網路及金鑰權限。')};
@@ -246,14 +308,15 @@ function exportBoard(){
   paragraph((i+1)+'　'+s.title,30,'#1f2a44',true);
   s.lines.forEach(l=>paragraph(l,25,'#087db2'));
   if(s.flow?.length)paragraph(s.flow.join(' → '),23,'#238455');
-  if(s.graph?.points?.length){const preview=document.createElement('div');diagram(s,preview);const chart=preview.querySelector('canvas');if(chart){blocks.push({chart,h:280});paragraph(preview.querySelector('small')?.textContent||'',19,'#465164')}}
+  if(s.drawing?.length){const pane=el('div','');drawFigure(s,pane);if(pane.firstChild)blocks.push({chart:pane.firstChild,h:340})}
+  if(s.graph?.points?.length){const preview=document.createElement('div');diagram(s,preview);const chart=preview.querySelector('canvas:not(.figure)');if(chart){blocks.push({chart,h:280});paragraph(preview.querySelector('small')?.textContent||'',19,'#465164')}}
   turns.filter(t=>t.step===i&&t.board).forEach(t=>paragraph(t.board,24,'#238455'));
   if(call?.step===i)call.written.forEach(l=>paragraph(l,24,'#238455'));
  }
  const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=100+blocks.reduce((n,b)=>n+b.h,0);
  const ctx=canvas.getContext('2d');ctx.fillStyle='#fffdf5';ctx.fillRect(0,0,canvas.width,canvas.height);
  let y=45;ctx.textBaseline='top';
- for(const b of blocks){if(b.chart)ctx.drawImage(b.chart,66,y,600,260);else{ctx.font=b.font;ctx.fillStyle=b.color;ctx.fillText(b.line,66,y)}y+=b.h}
+ for(const b of blocks){if(b.chart)ctx.drawImage(b.chart,66,y,600,b.h-20);else{ctx.font=b.font;ctx.fillStyle=b.color;ctx.fillText(b.line,66,y)}y+=b.h}
  canvas.toBlob(blob=>{if(blob)downloadLocal(blob,'課堂白板.png');else $('exportMsg').textContent='圖片過大，請下載課堂筆記。'},'image/png');
 }
 $('png').onclick=exportBoard;
@@ -263,6 +326,31 @@ $('importLesson').onchange=async e=>{
  try{if(f.size>3e6)throw Error();const pack=JSON.parse(await f.text());if(pack.format!=='oneboard-lesson'||pack.version!==1||!valid(pack.lesson))throw Error();
   lesson=pack.lesson;index=0;source=null;turns=[];quizOpen=false;$('history').replaceChildren();$('library').close();enterRoom();render()
  }catch{$('libraryMsg').textContent='無法讀取課程，請選擇從本工具匯出的課程檔。'}
+};
+
+const pathSketch=[
+ {id:'track',kind:'curve',x:65,y:66,cx:275,cy:66,x2:485,y2:282,color:'ink'},
+ {id:'ball',kind:'dot',x:275,y:120,text:'球',color:'ink'},
+ {id:'v',kind:'arrow',x:275,y:120,x2:373,y2:170,color:'blue'},
+ {id:'vLabel',kind:'label',x:375,y:187,text:'速度 v',color:'blue'}
+];
+const gravity=[
+ {id:'g',kind:'arrow',x:275,y:120,x2:275,y2:234,color:'red'},
+ {id:'gLabel',kind:'label',x:264,y:270,text:'重力 mg',color:'red'}
+];
+const physics={example:'projectile',title:'水平拋出的小球',steps:[
+ {title:'球往哪裡走？',lines:['忽略空氣阻力。藍色箭頭表示速度。'],say:'球離開桌邊時水平向右飛。過一會兒，速度沿著軌跡的切線向右下方。',ask:'球向右移動，代表有一股力向右推它嗎？',drawing:pathSketch},
+ {title:'用力預測下一瞬間',lines:['水平方向：速度不變','鉛直方向：向下的速度逐漸增加'],say:'重力改變鉛直速度。把不變的水平速度和逐漸變大的向下速度合起來，就得到彎曲的軌跡。',ask:'如果從相同高度把球水平拋得更快，落地時間會改變嗎？',drawing:[...pathSketch,...gravity]}
+],quiz:'同一高度，一球放手落下，另一球水平拋出。忽略空氣阻力，哪顆先落地？',solution:'兩球同時落地。初始鉛直速度都為零，鉛直加速度也相同。'};
+$('physicsDemo').onclick=()=>{lesson=structuredClone(physics);source=null;index=0;turns=[];quizOpen=false;$('history').replaceChildren();$('answer').value='';enterRoom();render()};
+$('misconception').onclick=()=>{
+ const s=lesson.steps[index];if(lesson.example!=='projectile'||s.corrected)return;
+ interrupt();s.corrected=true;editDrawing(s,gravity);diagram(s);$('misconception').hidden=true;
+ const explanation='藍色表示速度，紅色才是力。球離手後仍向右運動，水平方向的合力為零。';
+ s.say=explanation;$('narration').textContent=explanation;
+ turns.push({step:index,message:'向右飛就有向右的力嗎？',reply:explanation});$('history').append(el('p','你：向右飛就有向右的力嗎？'),el('p','老師：'+explanation));
+ insertBridge({title:'分清楚速度和力',line:'力決定速度如何改變。',say:'請用手指沿著藍箭頭比一次，再沿紅箭頭比一次。兩個箭頭分別回答「怎麼移動」與「速度怎麼改變」。',ask:'紅色箭頭如果變長，哪一個方向的速度會改變得更快？'});
+ if($('auto').checked)speak(explanation);
 };
 
 render();
