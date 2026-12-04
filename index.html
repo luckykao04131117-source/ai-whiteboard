@@ -33,7 +33,34 @@ demo.steps[0].voice=[demo.steps[0].say];demo.steps[1].voice=['等式兩邊各減
 let lesson=demo,index=0,turns=[],source=null,attached=null,apiKey='',model='',busy=false,spoken=0,renderVersion=0,recognition=null,quizOpen=false;
 const api='https://generativelanguage.googleapis.com/v1beta/';
 function status(s){$('status').textContent=s;$('homeStatus').textContent=s}
-function halt(){spoken++;window.speechSynthesis?.cancel()}
+let chalkPlayback=null;
+function stopChalk(){if(chalkPlayback)cancelAnimationFrame(chalkPlayback.frame);chalkPlayback=null}
+function startChalk(cues=1,spokenMode=false,previous=null){
+ stopChalk();
+ const host=$('visual'),canvas=host.querySelector('canvas.figure');
+ const shapes=canvas?.boardShapes||[];
+ const shown=previous?new Map(previous.map(p=>[p.id,JSON.stringify(p)])):new Map();
+ const items=shapes.filter(p=>shown.get(p.id)!==JSON.stringify(p));
+ const rows=previous?[]:[...host.querySelectorAll('.timeline li,.flow b')];
+ const count=items.length+rows.length;if(!count||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const progress=new Map(shapes.map(p=>[p.id,1]));items.forEach(p=>progress.set(p.id,0));
+ function paint(position){
+  items.forEach((p,i)=>progress.set(p.id,Math.max(0,Math.min(1,position-i))));
+  canvas?.paintChalk(progress);
+  rows.forEach((r,i)=>{const f=Math.max(0,Math.min(1,position-items.length-i));r.style.opacity=String(f);r.style.visibility=f?'visible':'hidden'});
+ }
+ const state={frame:0,position:0,target:0};chalkPlayback=state;paint(0);
+ state.cue=(i,instant=false)=>{
+  cancelAnimationFrame(state.frame);
+  const from=state.position,to=count*Math.min(1,(i+1)/cues),start=performance.now();
+  const duration=instant?0:Math.min(spokenMode?1800:3000,Math.max(350,(to-from)*420));
+  function tick(now){if(chalkPlayback!==state)return;const f=duration?Math.min(1,(now-start)/duration):1;state.position=from+(to-from)*f;paint(state.position);if(f<1)state.frame=requestAnimationFrame(tick)}
+  tick(start);
+ };
+ if(!spokenMode)state.cue(0);
+ return state;
+}
+function halt(){stopChalk();spoken++;window.speechSynthesis?.cancel()}
 function interrupt(){halt();renderVersion++;$('ink').replaceChildren(...lesson.steps[index].lines.map(v=>Object.assign(el('div',v),{className:'line'})))}
 function diagram(s,v=$('visual')){v.replaceChildren();drawTimeline(s,v);drawFigure(s,v);if(s.flow?.length){const f=el('div','');f.className='flow';s.flow.forEach((t,i)=>{if(i)f.append(' → ');f.append(el('b',t))});v.append(f)}
  if((lesson.subject==='history'||historyContext([lesson.title,s.title,source?.question].join(' ')))&&!wantsNumericPlot(source?.question||lesson.title))return;
@@ -42,15 +69,16 @@ function diagram(s,v=$('visual')){v.replaceChildren();drawTimeline(s,v);drawFigu
  const x=n=>52+(n-xmin)/(xmax-xmin||1)*515,y=n=>222-(n-ymin)/(ymax-ymin||1)*190;
  ctx.strokeStyle='#81998e';ctx.beginPath();ctx.moveTo(40,y(0));ctx.lineTo(580,y(0));ctx.moveTo(x(0),20);ctx.lineTo(x(0),233);ctx.stroke();ctx.font='16px sans-serif';ctx.fillText(s.graph.xLabel||'x',Math.max(50,580-ctx.measureText(s.graph.xLabel||'x').width),248);ctx.fillText(s.graph.yLabel||'y',8,18);
  ctx.strokeStyle='#116455';ctx.lineWidth=3;ctx.beginPath();pts.forEach(([a,b],i)=>i?ctx.lineTo(x(a),y(b)):ctx.moveTo(x(a),y(b)));ctx.stroke();v.append(c,el('small',(s.graph.caption||'')+'　x：'+xmin+'～'+xmax+'，y：'+ymin+'～'+ymax))}}
-function render(){halt();if(call?.ready){if(quizOpen)endLive();else liveStep()}paintEarlier();const token=++renderVersion,s=lesson.steps[index];$('historyWhy').hidden=!(lesson.example==='qing'&&index===0&&!s.explained);$('misconception').hidden=!(lesson.example==='projectile'&&index===0&&!s.corrected);$('counter').textContent='步驟 '+(index+1)+' / '+lesson.steps.length;$('topic').textContent=(lesson===demo?'示範課程 · ':'')+lesson.title;$('title').textContent=s.title;$('ink').replaceChildren();s.lines.forEach((l,i)=>setTimeout(()=>{if(token===renderVersion)$('ink').append(Object.assign(el('div',l),{className:'line'}))},i*350));for(const t of turns.filter(t=>t.step===index&&t.board)){const version=token;setTimeout(()=>{if(version===renderVersion)$('ink').append(Object.assign(el('div',t.board),{className:'line'}))},s.lines.length*350)}diagram(s);$('ask').textContent=s.ask;$('narration').textContent=s.say;$('prev').disabled=!index||busy;$('next').disabled=busy||quizOpen;$('next').textContent=index===lesson.steps.length-1?'開始小測':'下一步';$('quiz').hidden=!quizOpen;if(quizOpen)showReview();$('quizQ').textContent=lesson.quiz;$('quizA').textContent=lesson.solution;$('feedback').textContent=turns.filter(t=>t.step===index).at(-1)?.reply||'';rememberLesson()}
+function render(){halt();if(call?.ready){if(quizOpen)endLive();else liveStep()}paintEarlier();const token=++renderVersion,s=lesson.steps[index];$('historyWhy').hidden=!(lesson.example==='qing'&&index===0&&!s.explained);$('misconception').hidden=!(lesson.example==='projectile'&&index===0&&!s.corrected);$('counter').textContent='步驟 '+(index+1)+' / '+lesson.steps.length;$('topic').textContent=(lesson===demo?'示範課程 · ':'')+lesson.title;$('title').textContent=s.title;$('ink').replaceChildren();s.lines.forEach((l,i)=>setTimeout(()=>{if(token===renderVersion)$('ink').append(Object.assign(el('div',l),{className:'line'}))},i*350));for(const t of turns.filter(t=>t.step===index&&t.board)){const version=token;setTimeout(()=>{if(version===renderVersion)$('ink').append(Object.assign(el('div',t.board),{className:'line'}))},s.lines.length*350)}diagram(s);if(!quizOpen)startChalk();$('ask').textContent=s.ask;$('narration').textContent=s.say;$('prev').disabled=!index||busy;$('next').disabled=busy||quizOpen;$('next').textContent=index===lesson.steps.length-1?'開始小測':'下一步';$('quiz').hidden=!quizOpen;if(quizOpen)showReview();$('quizQ').textContent=lesson.quiz;$('quizA').textContent=lesson.solution;$('feedback').textContent=turns.filter(t=>t.step===index).at(-1)?.reply||'';rememberLesson()}
 function speak(text,advance=false){halt();if(!window.speechSynthesis){status('這個瀏覽器沒有朗讀功能。');return}const token=spoken,s=lesson.steps[index],isLesson=advance&&text===s.say;
  const lines=isLesson?s.lines:[], synced=isLesson&&Array.isArray(s.voice)&&s.voice.length===lines.length&&s.voice.every(t=>typeof t==='string'&&t.trim());
- const phrases=synced?s.voice:[text];
+ const phrases=synced?s.voice:(isLesson?(text.match(/[^。！？!?]+[。！？!?]*/g)||[text]):[text]);
+ const chalk=isLesson?startChalk(phrases.length,true):null;
  if(isLesson){renderVersion++;$('ink').replaceChildren()}
  function read(i){if(token!==spoken)return;const u=new SpeechSynthesisUtterance(phrases[i]);u.lang=$('language').value;u.rate=Number($('rate').value);
  const write=l=>$('ink').append(Object.assign(el('div',l),{className:'line'}));
- u.onstart=()=>{if(token!==spoken||!isLesson)return;if(synced)write(lines[i]);else lines.forEach(write)};
- u.onend=()=>{if(token!==spoken)return;if(i+1<phrases.length){read(i+1);return}if(advance&&$('auto').checked&&!busy){if(index<lesson.steps.length-1){index++;render();speak(lesson.steps[index].say,true)}else{quizOpen=true;render()}}};
+ u.onstart=()=>{if(token!==spoken||!isLesson)return;chalk?.cue(i);if(synced)write(lines[i]);else lines.slice(Math.floor(lines.length*i/phrases.length),Math.floor(lines.length*(i+1)/phrases.length)).forEach(write)};
+ u.onend=()=>{if(token!==spoken)return;if(isLesson)chalk?.cue(i,true);if(i+1<phrases.length){read(i+1);return}if(advance&&$('auto').checked&&!busy){if(index<lesson.steps.length-1){index++;render();speak(lesson.steps[index].say,true)}else{quizOpen=true;render()}}};
  u.onerror=()=>{if(token===spoken){interrupt();status('未能播放語音，可閱讀白板下方的講解。')}};speechSynthesis.speak(u)}read(0)}
 function step(delta){quizOpen=false;index=Math.max(0,Math.min(lesson.steps.length-1,index+delta));render();if($('auto').checked)speak(lesson.steps[index].say,true)}
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>{if(index===lesson.steps.length-1){quizOpen=true;render()}else step(1)};$('play').onclick=()=>speak(lesson.steps[index].say,true);$('stop').onclick=interrupt;$('auto').onchange=()=>{if($('auto').checked)speak(lesson.steps[index].say,true);else halt()};
@@ -91,16 +119,17 @@ function drawFigure(step,host){
  const canvas=el('canvas','');canvas.className='figure';canvas.width=1200;canvas.height=640;
  const ctx=canvas.getContext('2d');ctx.scale(2,2);ctx.fillStyle='#fffdf6';ctx.fillRect(0,0,600,320);ctx.lineWidth=3;ctx.lineCap='round';ctx.lineJoin='round';ctx.font='19px "Microsoft JhengHei",sans-serif';
  canvas.setAttribute('role','img');canvas.setAttribute('aria-label',normalized.drawing.map(p=>p.text).filter(Boolean).join('，')||step.title);
- for(const p of normalized.drawing){
+ canvas.boardShapes=normalized.drawing;canvas.paintChalk=(progress)=>{ctx.fillStyle="#fffdf6";ctx.fillRect(0,0,600,320);for(const p of normalized.drawing){
+  const f=progress?.get(p.id)??1;if(f<=0)continue;const lerp=(a,b)=>a+(b-a)*f;
   ctx.strokeStyle=ctx.fillStyle=inks[p.color];ctx.beginPath();ctx.moveTo(p.x,p.y);
-  if(p.kind==='dot'){ctx.beginPath();ctx.arc(p.x,p.y,7,0,Math.PI*2);ctx.fill()}
-  if(p.kind==='box')ctx.strokeRect(p.x,p.y,p.x2-p.x,p.y2-p.y);
-  if(p.kind==='curve'){ctx.quadraticCurveTo(p.cx,p.cy,p.x2,p.y2);ctx.stroke()}
-  if(p.kind==='line'||p.kind==='arrow'){ctx.lineTo(p.x2,p.y2);ctx.stroke();
-   if(p.kind==='arrow'){const a=Math.atan2(p.y2-p.y,p.x2-p.x);ctx.beginPath();ctx.moveTo(p.x2,p.y2);ctx.lineTo(p.x2-13*Math.cos(a-0.45),p.y2-13*Math.sin(a-0.45));ctx.lineTo(p.x2-13*Math.cos(a+0.45),p.y2-13*Math.sin(a+0.45));ctx.closePath();ctx.fill()}}
-  if(p.text){const width=Math.min(565,ctx.measureText(p.text).width);ctx.fillText(p.text,Math.min(p.x+7,590-width),Math.max(22,p.y-10),565)}
+  if(p.kind==='dot'){ctx.beginPath();ctx.arc(p.x,p.y,7*f,0,Math.PI*2);ctx.fill()}
+  if(p.kind==='box'){const corners=[[p.x2,p.y],[p.x2,p.y2],[p.x,p.y2],[p.x,p.y]];let a=p.x,b=p.y,remaining=f*2*(Math.abs(p.x2-p.x)+Math.abs(p.y2-p.y));for(const [x,y] of corners){const length=Math.hypot(x-a,y-b),t=Math.min(1,remaining/(length||1));ctx.lineTo(a+(x-a)*t,b+(y-b)*t);remaining-=length;if(remaining<=0)break;a=x;b=y}ctx.stroke()}
+  if(p.kind==='curve'){const a=lerp(p.x,p.cx),b=lerp(p.y,p.cy);ctx.quadraticCurveTo(a,b,lerp(a,lerp(p.cx,p.x2)),lerp(b,lerp(p.cy,p.y2)));ctx.stroke()}
+  if(p.kind==='line'||p.kind==='arrow'){ctx.lineTo(lerp(p.x,p.x2),lerp(p.y,p.y2));ctx.stroke();
+   if(p.kind==='arrow'&&f>=0.97){const a=Math.atan2(p.y2-p.y,p.x2-p.x);ctx.beginPath();ctx.moveTo(p.x2,p.y2);ctx.lineTo(p.x2-13*Math.cos(a-0.45),p.y2-13*Math.sin(a-0.45));ctx.lineTo(p.x2-13*Math.cos(a+0.45),p.y2-13*Math.sin(a+0.45));ctx.closePath();ctx.fill()}}
+  if(p.text){const width=Math.min(565,ctx.measureText(p.text).width);ctx.fillText(Array.from(p.text).slice(0,Math.ceil(Array.from(p.text).length*f)).join(""),Math.min(p.x+7,590-width),Math.max(22,p.y-10),565)}
  }
- host.append(canvas);
+ };canvas.paintChalk();host.append(canvas);
 }
 function insertBridge(args){
  if(quizOpen||lesson.steps.length>=24||!args||!['title','line','say','ask'].every(k=>typeof args[k]==='string'&&args[k].trim()))return false;
@@ -245,7 +274,7 @@ async function liveEvent(session,raw){
  if(m.toolCall){
   const responses=[];
   for(const f of m.toolCall.functionCalls||[]){
-   if(f.name==='edit_diagram'||f.name==='insert_practice_step'){let changed=false;if(session.step===index){changed=f.name==='edit_diagram'?editDrawing(lesson.steps[index],f.args?.changes):insertBridge(f.args);if(changed&&f.name==='edit_diagram')diagram(lesson.steps[index])}responses.push({id:f.id,name:f.name,response:{changed}});continue}
+   if(f.name==='edit_diagram'||f.name==='insert_practice_step'){let changed=false;if(session.step===index){const previous=lesson.steps[index].drawing||[];changed=f.name==='edit_diagram'?editDrawing(lesson.steps[index],f.args?.changes):insertBridge(f.args);if(changed&&f.name==='edit_diagram'){diagram(lesson.steps[index]);startChalk(1,false,previous)}}responses.push({id:f.id,name:f.name,response:{changed}});continue}
    const line=f.args?.line,ok=f.name==='write_board'&&typeof line==='string'&&line.trim()&&line.length<=500&&session.step===index;
    if(ok){session.written.push(line);$('ink').append(Object.assign(el('div',line),{className:'line'}))}
    responses.push({id:f.id,name:f.name,response:{written:Boolean(ok)}});
@@ -346,7 +375,7 @@ const physics={example:'projectile',title:'水平拋出的小球',steps:[
 $('physicsDemo').onclick=()=>{lesson=structuredClone(physics);source=null;index=0;turns=[];quizOpen=false;$('history').replaceChildren();$('answer').value='';enterRoom();render()};
 $('misconception').onclick=()=>{
  const s=lesson.steps[index];if(lesson.example!=='projectile'||s.corrected)return;
- interrupt();s.corrected=true;editDrawing(s,gravity);diagram(s);$('misconception').hidden=true;
+ interrupt();s.corrected=true;const previous=s.drawing;editDrawing(s,gravity);diagram(s);startChalk(1,false,previous);$('misconception').hidden=true;
  const explanation='藍色表示速度，紅色才是力。球離手後仍向右運動，水平方向的合力為零。';
  s.say=explanation;$('narration').textContent=explanation;
  turns.push({step:index,message:'向右飛就有向右的力嗎？',reply:explanation});$('history').append(el('p','你：向右飛就有向右的力嗎？'),el('p','老師：'+explanation));
