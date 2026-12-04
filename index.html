@@ -210,7 +210,7 @@ function animateHistory(step){
 function extendHistory(step,args){
  let changed=false;
  for(const [key,items,identity] of [['places',goodPlaces(args?.places),p=>p.name],['timeline',(Array.isArray(args?.events)?args.events:[]).filter(p=>p?.date&&p?.event),p=>p.date+' '+p.event]]){
- if(!items.length)continue;const all=new Map((step[key]||[]).map(p=>[identity(p),p]));for(const p of items)all.set(identity(p),p);step[key]=[...all.values()].slice(0,16);changed=true}
+ if(!items.length)continue;const all=new Map((step[key]||[]).map(p=>[identity(p),p]));for(const p of items)all.set(identity(p),p);const merged=[...all.values()];if(key==='timeline'){const stamp=e=>{const m=String(e.date).match(/(前)?\s*(\d{1,4})\s*年(?:\s*(\d{1,2})\s*月)?(?:\s*(\d{1,2})\s*日)?/);return m?(m[1]?-1:1)*Number(m[2])*400+Number(m[3]||0)*31+Number(m[4]||0):null};if(merged.every(e=>stamp(e)!==null))merged.sort((a,b)=>stamp(a)-stamp(b))}step[key]=merged.slice(0,16);changed=true}
  if(changed){diagram(step);rememberLesson()}return changed
 }
 const stepField=recordOf({title:stringField,lines:textLines,say:stringField,ask:stringField,voice:textLines,places:arrayOf(placeField),flow:textLines,graph:graphField,drawing:arrayOf(figurePiece),timeline:arrayOf(recordOf({date:stringField,event:stringField,detail:stringField}))},['title','lines','say','ask','voice']);
