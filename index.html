@@ -15,7 +15,7 @@ body:not(.home){background:radial-gradient(ellipse at center,#fff 46%,#fffdf3)}b
 <body class="home"><header><div class="brand"><mark>一方</mark>白板</div><button id="menu" aria-label="課程選單" title="課程選單">☰</button><div class="actions"><button id="cloudOpen" hidden>雲端學習空間</button><button id="space">學習空間</button><button id="exitLesson">回首頁</button><button id="notes">下載筆記</button><button id="settings">Gemini 設定</button></div></header>
 <div id="landing"><h1>卡住了？<mark>畫給你看。</mark></h1><p>把不懂的題目、作業照片或筆記帶來，讓老師在白板上一邊畫、一邊講。</p><div id="modes"><button data-mode="主題探索" aria-pressed="true">▤　主題探索</button><button data-mode="考試準備" aria-pressed="false">ϟ　考試準備</button><button data-mode="作業指導" aria-pressed="false">✎　作業指導</button></div><div id="composer"></div><p id="homeStatus" role="status"></p><div id="ideas"></div><button id="tryDemo">體驗示範課</button> <button id="historyDemo">體驗歷史課</button> <button id="resumeLesson" hidden></button> <button id="physicsDemo">猜猜哪顆球先落地</button></div>
 <main><section><div class="bar"><strong>教學白板</strong><span id="counter"></span></div><div class="paper"><div id="earlier"></div><div class="board"><small id="topic"></small><h1 id="title"></h1><div id="ink"></div><div id="visual"></div><div id="ask" class="callout"></div><button id="historyWhy" hidden>設府和建省有什麼差別？</button><button id="misconception" hidden>我以為球向右飛，就有向右的力</button></div></div><div class="controls"><small id="liveLabel" role="status"></small><p id="narration"></p><div class="actions"><button id="prev">上一步</button><button id="next" class="primary">下一步</button><button id="play">朗讀這一步</button><button id="histAsk" hidden>打斷追問</button><button id="histResume" hidden>接著講</button><button id="stop">暫停</button><label><input id="auto" type="checkbox">連續講解</label></div><div id="quiz" hidden><h2>課後小測</h2><div id="review"></div><p id="quizQ"></p><details><summary>核對答案</summary><p id="quizA"></p></details></div></div></section>
-<aside><h2>今天想弄懂什麼？</h2><form id="lessonForm"><textarea id="prompt" maxlength="8000" aria-label="課程題目" placeholder="輸入題目，或告訴老師你卡在哪裡…"></textarea><div class="actions"><button type="button" id="upload">附上教材</button><button type="button" id="camera">拍照</button><button type="button" data-mic="prompt">語音輸入</button></div><input hidden id="file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,text/plain"><input hidden id="photo" type="file" accept="image/*" capture="environment"><small id="filename"></small><button type="button" hidden id="remove">移除附件</button><div class="actions"><button type="button" id="linkBtn">加入網址</button><select id="language" aria-label="課程類型"><option value="zh-TW">繁體中文</option><option value="en-US">英文課</option></select><button class="primary" id="start">開始教學</button></div></form>
+<aside><h2>今天想弄懂什麼？</h2><form id="lessonForm"><textarea id="prompt" maxlength="8000" aria-label="課程題目" placeholder="輸入題目，或告訴老師你卡在哪裡…"></textarea><div class="actions"><button type="button" id="upload">附上教材</button><button type="button" id="camera">拍照</button><button type="button" data-mic="prompt">語音輸入</button></div><input hidden id="file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,text/plain"><input hidden id="photo" type="file" accept="image/*" capture="environment"><small id="filename"></small><button type="button" hidden id="remove">移除附件</button><div class="actions"><button type="button" id="linkBtn">加入網址</button><select id="lessonChannel" aria-label="上課方式"><option value="live">即時通話</option><option value="text">文字提問</option></select><select id="language" aria-label="課程類型"><option value="zh-TW">繁體中文</option><option value="en-US">英文課</option></select><button class="primary" id="start">開始教學</button></div></form>
 <hr class="rule"><h2>和老師討論 <button id="hideChat">收起</button></h2><textarea id="answer" aria-label="你的想法" maxlength="4000" placeholder="試著回答白板上的問題，或指出不懂的那一行。"></textarea><div class="actions"><button id="send">送出想法</button><button id="hint">給我提示</button><button data-mic="answer">用說的</button></div><button id="historyChatReturn" hidden>返回板書，接著講</button><div id="feedback" aria-live="polite"></div><p id="status" role="status"></p><details><summary>這堂課的對話</summary><div id="history"></div></details></aside></main>
 <div id="dock"><button id="chatBtn">文字提問</button><button id="talkBtn">語音提問</button></div>
 <style>
@@ -115,7 +115,7 @@ function pick(names){return ['models/gemini-3.5-flash-lite','models/gemini-flash
 function settings(){$('key').value=apiKey;$('configMsg').textContent='';$('config').showModal()}
 $('settings').onclick=settings;$('close').onclick=()=>$('config').close();$('config').onclose=()=>{$('key').value=''};
 $('list').onclick=async()=>{try{const key=$('key').value.trim();if(!key)throw Error('請先輸入金鑰。');$('configMsg').textContent='正在讀取模型…';const names=await available(key);$('models').replaceChildren(...names.map(n=>new Option(n.slice(7),n)));$('models').value=pick(names);$('configMsg').textContent='已取得可用模型。'}catch(e){$('configMsg').textContent=e.message}};
-$('save').onclick=()=>{apiKey=$('key').value.trim();model=$('models').value;$('config').close();status(apiKey?'已套用金鑰，可開始教學。':'已清除金鑰。')};
+$('save').onclick=()=>{apiKey=$('key').value.trim();model=$('models').value;$('config').close();status(apiKey?'已套用金鑰，可開始教學。':'已清除金鑰。');autoCall()};
 function attach(f){if(!f)return;if(f.size>10*1024*1024||!['image/jpeg','image/png','image/webp','application/pdf','text/plain'].includes(f.type)){status('請選擇 10 MB 以內的 JPG、PNG、WebP、PDF 或文字檔。');return}attached=f;$('filename').textContent=f.name;$('remove').hidden=false;status('')}
 $('upload').onclick=()=>$('file').click();$('camera').onclick=()=>$('photo').click();for(const id of ['file','photo'])$(id).onchange=e=>{attach(e.target.files[0]);e.target.value=''};$('remove').onclick=()=>{attached=null;$('filename').textContent='';$('remove').hidden=true};
 async function filePart(f){if(!f)return null;if(f.type==='text/plain')return {text:await f.text()};const url=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(Error('讀取教材失敗。'));r.readAsDataURL(f)});return {inlineData:{mimeType:f.type,data:url.split(',')[1]}}}
@@ -218,12 +218,17 @@ const topics={'主題探索':['導數怎麼表示瞬間的斜率？','為什麼�
 const form=$('lessonForm');$('composer').append(form);
 function chooseMode(name){activeMode=name;document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===name));$('prompt').placeholder={'主題探索':'你想弄懂什麼概念？','考試準備':'考哪些章節？可以附上講義，告訴老師你想複習的範圍。','作業指導':'把題目貼在這裡，或附上照片，指出你卡住的那一步。'}[name];$('ideas').replaceChildren(...topics[name].map(t=>{const b=el('button',t);b.onclick=()=>{$('prompt').value=t;$('prompt').focus()};return b}))}
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>chooseMode(b.dataset.mode));chooseMode(activeMode);
-function enterRoom(){document.body.classList.remove('home','chatting');window.scrollTo(0,0)}
+const channelPicker=$('lessonChannel');
+try{channelPicker.value=localStorage.getItem('whiteboard-lesson-channel')==='text'?'text':'live'}catch{}
+function selectChannel(value){channelPicker.value=value;try{localStorage.setItem('whiteboard-lesson-channel',value)}catch{}}
+function autoCall(){if(call||!apiKey||document.body.classList.contains('home')||channelPicker.value!=='live')return;startLive()}
+channelPicker.onchange=()=>{selectChannel(channelPicker.value);if(channelPicker.value==='text'){if(call)endLive()}else autoCall()};
+function enterRoom(){if(call)endLive();queueMicrotask(autoCall);document.body.classList.remove('home','chatting');window.scrollTo(0,0)}
 $('exitLesson').onclick=()=>{interrupt();recognition?.stop();document.body.classList.add('home');document.body.classList.remove('chatting');status('')};
 $('tryDemo').onclick=()=>{lesson=demo;source=null;index=0;turns=[];quizOpen=false;$('history').replaceChildren();enterRoom();render()};
 function paintEarlier(){const previous=lesson.steps.slice(0,index);$('earlier').replaceChildren(...previous.map((s,i)=>{const a=el('article','');a.append(el('h2',s.title),...s.lines.map(l=>el('p',l)));for(const t of turns.filter(t=>t.step===i&&t.board))a.append(el('p',t.board));const visual=el('div','');diagram(s,visual);a.append(visual);return a}))}
-$('histAsk').onclick=()=>{interrupt();document.body.classList.add('chatting');$('answer').focus()};$('historyChatReturn').onclick=$('histResume').onclick=()=>{document.body.classList.remove('chatting');narrateHistory(true)};
-$('chatBtn').onclick=()=>{document.body.classList.toggle('chatting');if(document.body.classList.contains('chatting')){$('answer').focus();interrupt()}};
+$('histAsk').onclick=()=>{selectChannel('text');if(call)endLive();interrupt();document.body.classList.add('chatting');$('answer').focus()};$('historyChatReturn').onclick=$('histResume').onclick=()=>{document.body.classList.remove('chatting');narrateHistory(true)};
+$('chatBtn').onclick=()=>{selectChannel('text');document.body.classList.toggle('chatting');if(document.body.classList.contains('chatting')){$('answer').focus();interrupt()}};
 $('talkBtn').onclick=()=>{document.body.classList.add('chatting');document.querySelector('[data-mic="answer"]').click()};$('hideChat').onclick=()=>document.body.classList.remove('chatting');
 $('menu').onclick=()=>$('options').showModal();$('captions').onchange=()=>$('narration').hidden=!$('captions').checked;
 document.querySelectorAll('[data-dismiss]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
@@ -325,11 +330,11 @@ async function startLive(){
  try{
   session={context:new AudioContext({sampleRate:16000}),playing:new Set(),playAt:0,ready:false,step:index,heard:'',said:'',written:[]};
   call=session;liveButton.textContent='取消連線';liveButton.setAttribute('aria-pressed','true');
-  liveLabel.textContent='請允許使用麥克風';await session.context.resume();
+  liveLabel.textContent='請允許使用麥克風';const resumed=session.context.resume().catch(()=>{});
   if(call!==session)return;
   const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}});
   if(call!==session){stream.getTracks().forEach(t=>t.stop());return}
-  session.stream=stream;stream.getAudioTracks()[0].onended=()=>{if(call===session)endLive('麥克風已中斷')};
+  session.stream=stream;await resumed;if(call!==session)return;stream.getAudioTracks()[0].onended=()=>{if(call===session)endLive('麥克風已中斷')};
   const ctx=session.context;
   session.input=ctx.createMediaStreamSource(stream);
   session.processor=ctx.createScriptProcessor(1024,1,1);
@@ -349,7 +354,7 @@ async function startLive(){
   socket.onerror=()=>{if(call===session)endLive('無法連接 Gemini Live，請檢查網路及金鑰權限。')};
  }catch(e){if(!session||call===session)endLive(e.name==='NotAllowedError'?'麥克風權限未開啟，可使用文字提問。':'無法開啟語音，請確認麥克風及輸出裝置。')}
 }
-liveButton.textContent='即時通話';liveButton.onclick=startLive;
+liveButton.textContent='即時通話';liveButton.onclick=()=>{if(call){selectChannel('text');endLive('已切換成文字提問');return}selectChannel('live');document.body.classList.remove('chatting');startLive()};
 for(const id of ['exitLesson','space','settings','stop','play','auto','chatBtn','send','hint'])$(id).addEventListener('click',()=>{if(call)endLive()},true);
 window.addEventListener('pagehide',()=>endLive());
 
