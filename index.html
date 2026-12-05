@@ -214,7 +214,12 @@ function extendHistory(step,args){
  let changed=false;
  for(const [key,items,identity] of [['places',goodPlaces(args?.places),p=>p.name],['timeline',(Array.isArray(args?.events)?args.events:[]).filter(p=>p?.date&&p?.event),p=>p.date+' '+p.event]]){
  if(!items.length)continue;const all=new Map((step[key]||[]).map(p=>[identity(p),p]));for(const p of items)all.set(identity(p),p);const merged=[...all.values()];if(key==='timeline'){const stamp=e=>{const m=String(e.date).match(/(前)?\s*(\d{1,4})\s*年(?:\s*(\d{1,2})\s*月)?(?:\s*(\d{1,2})\s*日)?/);return m?(m[1]?-1:1)*Number(m[2])*400+Number(m[3]||0)*31+Number(m[4]||0):null};if(merged.every(e=>stamp(e)!==null))merged.sort((a,b)=>stamp(a)-stamp(b))}step[key]=merged.slice(0,16);changed=true}
- if(changed){diagram(step);rememberLesson()}return changed
+ if(changed){
+ const host=$('visual');
+ if(args?.places?.length){const staging=document.createElement('div');drawHistoryMap(step,staging);const next=staging.firstChild,previous=host.querySelector('.history-map');if(next){if(previous)previous.replaceWith(next);else host.append(next)}}
+ if(args?.events?.length){const staging=document.createElement('div');drawTimeline(step,staging);const fresh=staging.firstChild,existing=host.querySelector('.timeline');if(fresh&&existing){const key=row=>row.querySelector('summary')?.textContent;const retained=new Map([...existing.children].map(row=>[key(row),row]));for(const row of [...fresh.children]){const prior=retained.get(key(row));if(prior){prior.querySelector('p').textContent=row.querySelector('p').textContent;existing.append(prior)}else{existing.append(row);if(!matchMedia('(prefers-reduced-motion: reduce)').matches)row.animate([{opacity:0},{opacity:1}],450)}}}else if(fresh)host.append(fresh)}
+ rememberLesson()
+ }return changed
 }
 const stepField=recordOf({title:stringField,lines:textLines,say:stringField,ask:stringField,voice:textLines,places:arrayOf(placeField),flow:textLines,graph:graphField,drawing:arrayOf(figurePiece),timeline:arrayOf(recordOf({date:stringField,event:stringField,detail:stringField}))},['title','lines','say','ask','voice']);
 const lessonFormat=recordOf({subject:{type:'STRING',enum:['history','math','science','other']},title:stringField,steps:arrayOf(stepField),quiz:stringField,solution:stringField,recap:stringField,questions:arrayOf(recordOf({q:stringField,choices:textLines,correct:{type:'INTEGER'},why:stringField})),cards:arrayOf(recordOf({front:stringField,back:stringField}))});
