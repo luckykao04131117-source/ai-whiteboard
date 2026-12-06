@@ -22,10 +22,27 @@ body:not(.home){background:radial-gradient(ellipse at center,#fff 46%,#fffdf3)}b
 #visual .timeline .followup-event{border-top-color:#b3483f}
 #visual .timeline .followup-event:before{background:#b3483f}
 #visual .timeline .followup-event summary{color:#a73d35}
+#visual .timeline .time-gap{display:inline-block;margin-top:4px;padding:1px 6px;border-radius:10px;background:#eef3ee;color:#3d574f;font-size:.76rem}
+#visual .history-map ol li.followup-event{color:#a73d35;font-weight:650}
+#visual .history-board li.writing{background:#fff8db;border-radius:8px;padding:2px 6px;transition:background .2s}
+#boardTools{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:center;margin:6px 6vw 0;padding:4px 8px;background:rgba(255,253,246,.94);border:1px solid var(--line);border-radius:24px;box-shadow:0 4px 14px rgba(31,42,68,.08);float:right}
+#boardTools button{font-size:.82rem;padding:4px 10px;border-radius:16px;border-color:transparent;background:transparent}
+#boardTools button:hover{background:#f5efe0}
+#boardTools #zoomReset{min-width:50px;text-align:center;font-variant-numeric:tabular-nums}
+#boardTools #jumpActive{background:#fff1ba;color:#1f2a44;font-weight:650}
+#boardViewport{position:relative;clear:both;width:100%;max-width:100%;overflow:hidden;background-color:#fffdf6;background-image:radial-gradient(#dfd7c2 1.2px,transparent 1.2px);background-size:20px 20px}
+#boardViewport.zoomed{touch-action:none;cursor:grab}
+#boardViewport.zoomed.panning{cursor:grabbing}
+.paper{position:relative;transform-origin:0 0;will-change:transform}
+#boardPen{position:absolute;left:0;top:0;width:36px;height:36px;z-index:20;pointer-events:none;transform-origin:4px 32px;transition:opacity .12s}
+#narration{max-height:3.6em;overflow:hidden;line-height:1.65;color:#1f2a44}
+.active-focus-pulse{animation:focusPulse 1.1s ease-out}
+@keyframes focusPulse{0%{box-shadow:0 0 0 0 rgba(179,72,63,.45)}70%{box-shadow:0 0 0 10px rgba(179,72,63,0)}100%{box-shadow:none}}
+@media(max-width:760px){#boardTools{float:none;display:flex;margin:4px 10px 0;justify-content:center}}
 </style><style>.curriculum{margin:14px auto;max-width:44rem;text-align:left;border:1px solid #dadfdc;border-radius:12px;padding:10px 14px;background:white;color:#23332c}.curriculum summary{cursor:pointer;font-weight:650}.curriculum label{display:inline-flex;flex-direction:column;gap:3px;margin:8px 8px 0 0;font-size:.86rem}.curriculum select{font:inherit;max-width:100%;padding:6px;border-radius:6px}.curriculum #scopeResults p{margin:7px 0}.curriculum #scopeResults a{text-decoration:underline;color:#285c58}.curriculum #scopeResults{font-size:.9rem;line-height:1.6}</style>
 <body class="home"><header><div class="brand"><mark>一方</mark>白板</div><button id="menu" aria-label="課程選單" title="課程選單">☰</button><div class="actions"><button id="cloudOpen" hidden>雲端學習空間</button><button id="space">學習空間</button><button id="exitLesson">回首頁</button><button id="notes">下載筆記</button><button id="settings">Gemini 設定</button></div></header>
 <div id="landing"><h1>卡住了？<mark>畫給你看。</mark></h1><p>把不懂的題目、作業照片或筆記帶來，讓老師在白板上一邊畫、一邊講。</p><div id="modes"><button data-mode="主題探索" aria-pressed="true">▤　主題探索</button><button data-mode="考試準備" aria-pressed="false">ϟ　考試準備</button><button data-mode="作業指導" aria-pressed="false">✎　作業指導</button></div><div id="composer"></div><details class="curriculum" open><summary>彰化國中課程</summary><label>學校<select id="scopeSchool"><option value="">選擇學校</option></select></label><label>年級<select id="scopeGrade"><option value="">選擇年級</option><option>七年級</option><option>八年級</option><option>九年級</option></select></label><div id="scopeResults" aria-live="polite" style="max-height:34vh;overflow:auto;overflow-wrap:anywhere"></div></details><p id="homeStatus" role="status"></p><div id="ideas"></div><button id="tryDemo">體驗示範課</button> <button id="historyDemo">體驗歷史課</button> <button id="resumeLesson" hidden></button> <button id="physicsDemo">猜猜哪顆球先落地</button></div>
-<main><section><div class="bar"><strong>教學白板</strong><span id="counter"></span></div><div class="paper"><div id="earlier"></div><div class="board"><small id="topic"></small><h1 id="title"></h1><div id="ink"></div><div id="visual"></div><div id="ask" class="callout"></div><button id="historyWhy" hidden>設府和建省有什麼差別？</button><button id="misconception" hidden>我以為球向右飛，就有向右的力</button></div></div><div class="controls"><small id="liveLabel" role="status"></small><p id="narration"></p><div class="actions"><button id="prev">上一步</button><button id="next" class="primary">下一步</button><button id="play">朗讀這一步</button><button id="histAsk" hidden>打斷追問</button><button id="histResume" hidden>接著講</button><button id="stop">暫停</button><label><input id="auto" type="checkbox">連續講解</label></div><div id="quiz" hidden><h2>課後小測</h2><div id="review"></div><p id="quizQ"></p><details><summary>核對答案</summary><p id="quizA"></p></details></div></div></section>
+<main><section><div class="bar"><strong>教學白板</strong><span id="counter"></span></div><div id="boardTools" aria-label="白板縮放與定位"><button type="button" id="zoomOut" title="縮小看整張白板">－</button><button type="button" id="zoomReset" title="重設縮放">100%</button><button type="button" id="zoomIn" title="放大白板">＋</button><button type="button" id="jumpActive" title="回到目前講解位置">回到講解</button></div><div id="boardViewport"><div class="paper"><div id="boardPen" hidden aria-hidden="true"><svg viewBox="0 0 36 36" width="36" height="36"><path d="M5 31l3-9L25 5l6 6L14 28z" fill="#ffd45f" stroke="#1f2a44" stroke-width="2" stroke-linejoin="round"/><path d="M5 31l5-1.5-3.5-3.5z" fill="#b3483f"/><path d="M22 8l6 6" stroke="#1f2a44" stroke-width="2"/></svg></div><div id="earlier"></div><div class="board"><small id="topic"></small><h1 id="title"></h1><div id="ink"></div><div id="visual"></div><div id="ask" class="callout"></div><button id="historyWhy" hidden>設府和建省有什麼差別？</button><button id="misconception" hidden>我以為球向右飛，就有向右的力</button></div></div></div><div class="controls"><small id="liveLabel" role="status"></small><p id="narration"></p><div class="actions"><button id="prev">上一步</button><button id="next" class="primary">下一步</button><button id="play">朗讀這一步</button><button id="histAsk" hidden>打斷追問</button><button id="histResume" hidden>接著講</button><button id="stop">暫停</button><label><input id="auto" type="checkbox">連續講解</label></div><div id="quiz" hidden><h2>課後小測</h2><div id="review"></div><p id="quizQ"></p><details><summary>核對答案</summary><p id="quizA"></p></details></div></div></section>
 <aside><h2>今天想弄懂什麼？</h2><form id="lessonForm"><textarea id="prompt" maxlength="8000" aria-label="課程題目" placeholder="輸入題目，或告訴老師你卡在哪裡…"></textarea><div class="actions"><button type="button" id="upload">附上教材</button><button type="button" id="camera">拍照</button><button type="button" data-mic="prompt">語音輸入</button></div><input hidden id="file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,text/plain"><input hidden id="photo" type="file" accept="image/*" capture="environment"><small id="filename"></small><button type="button" hidden id="remove">移除附件</button><div class="actions"><button type="button" id="linkBtn">加入網址</button><select id="lessonChannel" aria-label="上課方式"><option value="live">即時通話</option><option value="text">文字提問</option></select><select id="language" aria-label="課程類型"><option value="zh-TW">繁體中文</option><option value="en-US">英文課</option></select><button class="primary" id="start">開始教學</button></div></form>
 <hr class="rule"><h2>和老師討論 <button id="hideChat">收起</button></h2><textarea id="answer" aria-label="你的想法" maxlength="4000" placeholder="試著回答白板上的問題，或指出不懂的那一行。"></textarea><div class="actions"><button id="send">送出想法</button><button id="hint">給我提示</button><button data-mic="answer">用說的</button></div><button id="historyChatReturn" hidden>返回板書，接著講</button><div id="feedback" aria-live="polite"></div><p id="status" role="status"></p><details><summary>這堂課的對話</summary><div id="history"></div></details></aside></main>
 <div id="dock"><button id="chatBtn">文字提問</button><button id="talkBtn">語音提問</button></div>
@@ -48,30 +65,107 @@ const demo={title:'一次方程式',steps:[
 {title:'把 12 平分成兩份',lines:['2x ÷ 2 = 12 ÷ 2','x = 6','驗算　2 × 6 + 5 = 17 ✓'],say:'兩邊同除以二，得到 x 等於六。把六代回原式，等號兩邊都是十七。',ask:'你可以用同樣的方法解下一題嗎？'}],quiz:'試試看：3x + 4 = 19，x 是多少？',solution:'兩邊減 4 得到 3x = 15，再同除以 3，得到 x = 5。'};
 demo.steps[0].voice=[demo.steps[0].say];demo.steps[1].voice=['等式兩邊各減五，左邊的加五和減五剛好抵消。','右邊十七減五，剩下十二。'];demo.steps[2].voice=['把兩邊都除以二。','每一份是六，所以 x 等於六。','代回原式，兩邊都是十七。'];
 let lesson=demo,index=0,turns=[],source=null,attached=null,apiKey='',model='',busy=false,spoken=0,renderVersion=0,recognition=null,quizOpen=false;
+let discussEpoch=0,discussAbort=null,lessonEpoch=0,lessonAbort=null,historyTimer=0;
 const api='https://generativelanguage.googleapis.com/v1beta/';
 function status(s){$('status').textContent=s;$('homeStatus').textContent=s}
-let chalkPlayback=null;
-function stopChalk(){if(chalkPlayback)cancelAnimationFrame(chalkPlayback.frame);chalkPlayback=null}
+const MAX_BOARD_SHAPES=160,MAX_HISTORY_ITEMS=40;
+function ensureBoardDoc(target=lesson){
+ if(!target.boardDoc||typeof target.boardDoc!=='object')target.boardDoc={version:1,activeTarget:null,revisions:[],nextSeq:1};
+ if(!Array.isArray(target.boardDoc.revisions))target.boardDoc.revisions=[];
+ return target.boardDoc;
+}
+function recordBoardRevision(step,sourceName,ops,epoch=0){
+ if(!ops||!ops.length)return;
+ const doc=ensureBoardDoc(),stepIdx=lesson.steps.indexOf(step);
+ doc.revisions.push({seq:doc.nextSeq++,epoch,stepIndex:stepIdx>=0?stepIdx:index,source:sourceName,ops,ts:Date.now()});
+ if(doc.revisions.length>200)doc.revisions.splice(0,doc.revisions.length-200);
+}
+function setActiveTarget(target){
+ ensureBoardDoc().activeTarget=target?{stepIndex:index,...target}:null;
+}
+function combineSignals(timeoutMs,external){
+ const timer=AbortSignal.timeout(timeoutMs);
+ if(!external)return timer;
+ if(AbortSignal.any)return AbortSignal.any([timer,external]);
+ const ctrl=new AbortController();
+ const abort=sig=>{if(!ctrl.signal.aborted)ctrl.abort(sig?.reason)};
+ if(external.aborted){abort(external);return ctrl.signal}
+ external.addEventListener('abort',()=>abort(external),{once:true});
+ timer.addEventListener('abort',()=>abort(timer),{once:true});
+ return ctrl.signal;
+}
+function shapeSignature(p){
+ if(!p)return '';
+ return JSON.stringify([p.kind,p.color||'ink',p.text||'',p.x,p.y,p.x2,p.y2,p.cx,p.cy,p.cue]);
+}
+let chalkPlayback=null,penSweepFrame=0,penSweepEpoch=0;
+function hideBoardPen(){
+ penSweepEpoch++;
+ if(penSweepFrame){cancelAnimationFrame(penSweepFrame);penSweepFrame=0}
+ const pen=$('boardPen');if(pen)pen.hidden=true;
+}
+function sweepHandwriting(targetEl,durationMs=520,isActive=()=>true){
+ hideBoardPen();
+ if(!targetEl||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const pen=$('boardPen'),paper=document.querySelector('.paper');
+ const epoch=penSweepEpoch,start=performance.now();
+ targetEl.style.clipPath='inset(0 100% 0 0)';
+ function stepSweep(now){
+  if(epoch!==penSweepEpoch||!isActive()||!targetEl.isConnected){if(pen)pen.hidden=true;penSweepFrame=0;return}
+  const f=Math.min(1,(now-start)/Math.max(120,durationMs));
+  targetEl.style.clipPath=f<1?'inset(0 '+((1-f)*100).toFixed(1)+'% 0 0)':'';
+  if(pen&&paper&&f<1){
+   const tr=targetEl.getBoundingClientRect(),pr=paper.getBoundingClientRect(),z=boardZoom||1;
+   const x=(tr.left-pr.left)/z+(tr.width/z)*f,y=(tr.top-pr.top)/z+(tr.height/z)*0.45-28;
+   pen.hidden=false;pen.style.transform='translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px)';
+  }
+  if(f<1)penSweepFrame=requestAnimationFrame(stepSweep);
+  else{if(pen)pen.hidden=true;penSweepFrame=0}
+ }
+ penSweepFrame=requestAnimationFrame(stepSweep);
+}
+function stopChalk(){if(chalkPlayback)cancelAnimationFrame(chalkPlayback.frame);chalkPlayback=null;hideBoardPen()}
 function startChalk(cues=1,spokenMode=false,previous=null){
  stopChalk();
- const host=$('visual'),canvas=host.querySelector('canvas.figure');
+ const s=lesson.steps[index],host=$('visual'),canvas=host.querySelector('canvas.figure');
  const shapes=canvas?.boardShapes||[];
- const shown=previous?new Map(previous.map(p=>[p.id,JSON.stringify(p)])):new Map();
- const items=shapes.filter(p=>shown.get(p.id)!==JSON.stringify(p)).sort((a,b)=>(a.cue??0)-(b.cue??0));
+ if(s&&!s.drawProgress)s.drawProgress={};
+ const shown=previous?new Map(previous.map(p=>[p.id,shapeSignature(p)])):new Map();
+ const items=previous?shapes.filter(p=>shown.get(p.id)!==shapeSignature(p)):shapes.filter(p=>(s?.drawProgress?.[p.id]??0)<1);
+ items.sort((a,b)=>(a.cue??0)-(b.cue??0));
  const rows=previous?[]:[...host.querySelectorAll('.timeline li,.flow b')];
- const count=items.length+rows.length;if(!count||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
- const progress=new Map(shapes.map(p=>[p.id,1]));items.forEach(p=>progress.set(p.id,0));
- function paint(position){
-  items.forEach((p,i)=>progress.set(p.id,Math.max(0,Math.min(1,position-i))));
-  canvas?.paintChalk(progress);
+ const count=items.length+rows.length;
+ if(!count||matchMedia('(prefers-reduced-motion: reduce)').matches){
+  if(s&&shapes.length){shapes.forEach(p=>{if(s.drawProgress[p.id]==null)s.drawProgress[p.id]=1});canvas?.paintChalk(new Map(shapes.map(p=>[p.id,s.drawProgress[p.id]??1])))}
+  return;
+ }
+ const progress=new Map(shapes.map(p=>[p.id,s?.drawProgress?.[p.id]??(previous?1:0)]));
+ items.forEach(p=>{progress.set(p.id,0);if(s)s.drawProgress[p.id]=0});
+ function paint(position,activeCursor=false){
+  let activeShapeId=null;
+  items.forEach((p,i)=>{
+   const f=Math.max(0,Math.min(1,position-i));
+   progress.set(p.id,f);
+   if(s)s.drawProgress[p.id]=f;
+   if(f>0&&f<1)activeShapeId=p.id;
+  });
+  canvas?.paintChalk(progress,activeCursor?activeShapeId:null);
+  if(activeShapeId)setActiveTarget({kind:'shape',id:activeShapeId,elId:'visual'});
   rows.forEach((r,i)=>{const f=Math.max(0,Math.min(1,position-items.length-i));r.style.opacity=String(f);r.style.visibility=f?'visible':'hidden'});
  }
- const state={frame:0,position:0,target:0};chalkPlayback=state;paint(0);
+ const state={frame:0,position:0,target:0};chalkPlayback=state;paint(0,false);
  state.cue=(i,instant=false)=>{
   cancelAnimationFrame(state.frame);
   const from=state.position,to=items.length&&items.every(p=>Number.isInteger(p.cue))?items.filter(p=>p.cue<=i).length+rows.length*Math.min(1,(i+1)/cues):count*Math.min(1,(i+1)/cues),start=performance.now();
   const duration=instant?0:Math.min(spokenMode?1800:3000,Math.max(350,(to-from)*420));
-  function tick(now){if(chalkPlayback!==state)return;const f=duration?Math.min(1,(now-start)/duration):1;state.position=from+(to-from)*f;paint(state.position);if(f<1)state.frame=requestAnimationFrame(tick)}
+  function tick(now){
+   if(chalkPlayback!==state)return;
+   const f=duration?Math.min(1,(now-start)/duration):1;
+   state.position=from+(to-from)*f;
+   paint(state.position,f<1);
+   if(f<1)state.frame=requestAnimationFrame(tick);
+   else paint(state.position,false);
+  }
   tick(start);
  };
  if(!spokenMode)state.cue(0);
@@ -86,20 +180,25 @@ function narrateHistory(resume=false){
  halt();renderVersion++;const s=lesson.steps[index],token=spoken,rows=[...$('visual').querySelectorAll('.history-board li')];
  if(!rows.length)return;
  const from=resume?historyCues.get(s)||0:0;const figure=startChalk(rows.length,true);if(from)figure?.cue(from-1,true);
- $('ink').replaceChildren(...turns.filter(t=>t.step===index&&t.board).map(t=>el('div',t.board)));
+ $('ink').replaceChildren(...turns.filter(t=>t.step===index&&t.board).map(t=>Object.assign(el('div',t.board),{className:'line'})));
  rows.forEach((r,i)=>{r.hidden=i>=from;r.classList.remove('writing')});
  function read(i){
   if(token!==spoken)return;
   const text=s.voice?.[i]||s.lines[i];
-  function reveal(){if(token!==spoken)return;historyCues.set(s,i);figure?.cue(i);rows[i].hidden=false;rows[i].classList.add('writing');$('narration').textContent=text}
-  function next(){if(token!==spoken)return;figure?.cue(i,true);rows[i].classList.remove('writing');if(i+1<rows.length)read(i+1);else{historyCues.delete(s);if($('auto').checked&&!busy&&index+1<lesson.steps.length)step(1)}}
-  function caption(){reveal();setTimeout(next,Math.max(2000,Math.min(8000,text.length*145)))}
+  function reveal(){if(token!==spoken)return;historyCues.set(s,i);figure?.cue(i);rows[i].hidden=false;rows[i].classList.add('writing');const span=rows[i].querySelector('span');if(span)sweepHandwriting(span,Math.min(1200,Math.max(380,text.length*45)),()=>token===spoken);setActiveTarget({kind:'history-line',id:'line-'+i,el:rows[i]});$('narration').textContent=text}
+  function next(){if(token!==spoken)return;figure?.cue(i,true);rows[i].classList.remove('writing');const span=rows[i].querySelector('span');if(span)span.style.clipPath='';if(i+1<rows.length)read(i+1);else{historyCues.delete(s);if($('auto').checked&&!busy&&index+1<lesson.steps.length)step(1)}}
+  function caption(){reveal();clearTimeout(historyTimer);historyTimer=setTimeout(next,Math.max(2000,Math.min(8000,text.length*145)))}
   if(!window.speechSynthesis){caption();return}
   const u=new SpeechSynthesisUtterance(text);setTutorVoice(u);u.rate=Number($('rate').value);u.onstart=reveal;u.onend=next;u.onerror=()=>{if(token===spoken)caption()};speechSynthesis.speak(u);
  }read(from)
 }
-function halt(){stopChalk();spoken++;window.speechSynthesis?.cancel()}
-function interrupt(){halt();renderVersion++;if(lesson.steps[index]?.historyNarrated){for(const r of $('visual').querySelectorAll('.writing'))r.classList.remove('writing');return}$('ink').replaceChildren(...lesson.steps[index].lines.map(v=>Object.assign(el('div',v),{className:'line'})))}
+function cancelPendingRequests(){
+ const hadDiscuss=Boolean(discussAbort);
+ discussEpoch++;discussAbort?.abort();discussAbort=null;
+ if(hadDiscuss&&!lessonAbort)setBusy(false);
+}
+function halt(){stopChalk();clearTimeout(historyTimer);historyTimer=0;spoken++;window.speechSynthesis?.cancel()}
+function interrupt(){halt();cancelPendingRequests();renderVersion++;if(lesson.steps[index]?.historyNarrated){for(const r of $('visual').querySelectorAll('.writing'))r.classList.remove('writing');return}$('ink').replaceChildren(...lesson.steps[index].lines.map(v=>Object.assign(el('div',v),{className:'line'})));for(const t of turns.filter(t=>t.step===index&&t.board))$('ink').append(Object.assign(el('div',t.board),{className:'line'}))}
 function diagram(s,v=$('visual')){v.replaceChildren();if(s.historyNarrated)historyBoard(s,v);drawHistoryMap(s,v);drawTimeline(s,v);drawFigure(s,v);if(s.flow?.length){const f=el('div','');f.className='flow';s.flow.forEach((t,i)=>{if(i)f.append(' → ');f.append(el('b',t))});v.append(f)}
  if((lesson.subject==='history'||historyContext([lesson.title,s.title,source?.question].join(' ')))&&!wantsNumericPlot(source?.question||lesson.title))return;
  if(s.graph?.points?.length>1){const pts=s.graph.points.filter(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite));if(pts.length<2)return;
@@ -107,20 +206,21 @@ function diagram(s,v=$('visual')){v.replaceChildren();if(s.historyNarrated)histo
  const x=n=>52+(n-xmin)/(xmax-xmin||1)*515,y=n=>222-(n-ymin)/(ymax-ymin||1)*190;
  ctx.strokeStyle='#81998e';ctx.beginPath();ctx.moveTo(40,y(0));ctx.lineTo(580,y(0));ctx.moveTo(x(0),20);ctx.lineTo(x(0),233);ctx.stroke();ctx.font='16px sans-serif';ctx.fillText(s.graph.xLabel||'x',Math.max(50,580-ctx.measureText(s.graph.xLabel||'x').width),248);ctx.fillText(s.graph.yLabel||'y',8,18);
  ctx.strokeStyle='#116455';ctx.lineWidth=3;ctx.beginPath();pts.forEach(([a,b],i)=>i?ctx.lineTo(x(a),y(b)):ctx.moveTo(x(a),y(b)));ctx.stroke();v.append(c,el('small',(s.graph.caption||'')+'　x：'+xmin+'～'+xmax+'，y：'+ymin+'～'+ymax))}}
-function render(){halt();if(call?.ready){if(quizOpen)endLive();else liveStep()}paintEarlier();const token=++renderVersion,s=lesson.steps[index];$('historyWhy').hidden=!(lesson.example==='qing'&&index===0&&!s.explained);$('misconception').hidden=!(lesson.example==='projectile'&&index===0&&!s.corrected);$('counter').textContent='步驟 '+(index+1)+' / '+lesson.steps.length;$('topic').textContent=(lesson===demo?'示範課程 · ':'')+lesson.title;$('title').textContent=s.title;$('ink').replaceChildren();if(!s.historyNarrated)s.lines.forEach((l,i)=>setTimeout(()=>{if(token===renderVersion)$('ink').append(Object.assign(el('div',l),{className:'line'}))},i*350));for(const t of turns.filter(t=>t.step===index&&t.board)){const version=token;setTimeout(()=>{if(version===renderVersion)$('ink').append(Object.assign(el('div',t.board),{className:'line'}))},s.lines.length*350)}diagram(s);if(!quizOpen)startChalk();$('historyChatReturn').hidden=$('histAsk').hidden=$('histResume').hidden=!s.historyNarrated||quizOpen;$('ask').textContent=s.ask;$('narration').textContent=s.say;$('prev').disabled=!index||busy;$('next').disabled=busy||quizOpen;$('next').textContent=index===lesson.steps.length-1?'開始小測':'下一步';$('quiz').hidden=!quizOpen;if(quizOpen)showReview();$('quizQ').textContent=lesson.quiz;$('quizA').textContent=lesson.solution;$('feedback').textContent=turns.filter(t=>t.step===index).at(-1)?.reply||'';rememberLesson()}
-function speak(text,advance=false){if(advance&&lesson.steps[index]?.historyNarrated){narrateHistory();return}halt();if(!window.speechSynthesis){status('這個瀏覽器沒有朗讀功能。');return}const token=spoken,s=lesson.steps[index],isLesson=advance&&text===s.say;
+function render(){halt();cancelPendingRequests();ensureBoardDoc();if(call?.ready){if(quizOpen)endLive();else liveStep()}paintEarlier();const token=++renderVersion,s=lesson.steps[index];$('historyWhy').hidden=!(lesson.example==='qing'&&index===0&&!s.explained);$('misconception').hidden=!(lesson.example==='projectile'&&index===0&&!s.corrected);$('counter').textContent='步驟 '+(index+1)+' / '+lesson.steps.length;$('topic').textContent=(lesson===demo?'示範課程 · ':'')+lesson.title;$('title').textContent=s.title;$('ink').replaceChildren();if(!s.historyNarrated)s.lines.forEach((l,i)=>setTimeout(()=>{if(token===renderVersion)$('ink').append(Object.assign(el('div',l),{className:'line'}))},i*350));for(const t of turns.filter(t=>t.step===index&&t.board)){const version=token;setTimeout(()=>{if(version===renderVersion)$('ink').append(Object.assign(el('div',t.board),{className:'line'}))},s.lines.length*350)}diagram(s);setActiveTarget({kind:'step',id:'step-'+index,el:document.querySelector('.board')});if(!quizOpen)startChalk();$('historyChatReturn').hidden=$('histAsk').hidden=$('histResume').hidden=!s.historyNarrated||quizOpen;$('ask').textContent=s.ask;$('narration').textContent=s.say;$('prev').disabled=!index||busy;$('next').disabled=busy||quizOpen;$('next').textContent=index===lesson.steps.length-1?'開始小測':'下一步';$('quiz').hidden=!quizOpen;if(quizOpen)showReview();$('quizQ').textContent=lesson.quiz;$('quizA').textContent=lesson.solution;$('feedback').textContent=turns.filter(t=>t.step===index).at(-1)?.reply||'';rememberLesson()}
+function speak(text,advance=false){if(advance&&lesson.steps[index]?.historyNarrated){narrateHistory();return}halt();const token=spoken,s=lesson.steps[index],isLesson=advance&&text===s.say;
  const lines=isLesson?s.lines:[], synced=isLesson&&Array.isArray(s.voice)&&s.voice.length===lines.length&&s.voice.every(t=>typeof t==='string'&&t.trim());
  const phrases=synced?s.voice:(isLesson?(text.match(/[^。！？!?]+[。！？!?]*/g)||[text]):[text]);
  const pending=pendingDrawings.get(s);const chalk=isLesson?startChalk(phrases.length,true):pending?startChalk(phrases.length,true,pending):null;if(pending)pendingDrawings.delete(s);
+ if(!window.speechSynthesis){chalk?.cue(phrases.length-1,true);status('這個瀏覽器沒有朗讀功能。');return}
  if(isLesson){renderVersion++;$('ink').replaceChildren()}
  function read(i){if(token!==spoken)return;const u=new SpeechSynthesisUtterance(phrases[i]);setTutorVoice(u);u.rate=Number($('rate').value);
- const write=l=>$('ink').append(Object.assign(el('div',l),{className:'line'}));
- u.onstart=()=>{if(token!==spoken)return;chalk?.cue(i);if(!isLesson)return;if(synced)write(lines[i]);else lines.slice(Math.floor(lines.length*i/phrases.length),Math.floor(lines.length*(i+1)/phrases.length)).forEach(write)};
+ const write=l=>{const d=Object.assign(el('div',l),{className:'line'});$('ink').append(d);sweepHandwriting(d,Math.min(1100,Math.max(360,l.length*48)),()=>token===spoken);setActiveTarget({kind:'line',id:'ink-'+i,el:d})};
+ u.onstart=()=>{if(token!==spoken)return;chalk?.cue(i);$('narration').textContent=phrases[i];if(!isLesson)return;if(synced)write(lines[i]);else lines.slice(Math.floor(lines.length*i/phrases.length),Math.floor(lines.length*(i+1)/phrases.length)).forEach(write)};
  u.onend=()=>{if(token!==spoken)return;chalk?.cue(i,true);if(i+1<phrases.length){read(i+1);return}if(advance&&$('auto').checked&&!busy){if(index<lesson.steps.length-1){index++;render();speak(lesson.steps[index].say,true)}else{quizOpen=true;render()}}};
- u.onerror=()=>{if(token===spoken){interrupt();status('未能播放語音，可閱讀白板下方的講解。')}};speechSynthesis.speak(u)}read(0)}
+ u.onerror=()=>{if(token===spoken){chalk?.cue(phrases.length-1,true);interrupt();status('未能播放語音，可閱讀白板下方的講解。')}};speechSynthesis.speak(u)}read(0)}
 function step(delta){quizOpen=false;index=Math.max(0,Math.min(lesson.steps.length-1,index+delta));render();if(lesson.steps[index].historyNarrated||$('auto').checked)speak(lesson.steps[index].say,true)}
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>{if(index===lesson.steps.length-1){quizOpen=true;render()}else step(1)};$('play').onclick=()=>speak(lesson.steps[index].say,true);$('stop').onclick=interrupt;$('auto').onchange=()=>{if($('auto').checked)speak(lesson.steps[index].say,true);else halt()};
-async function google(path,key,body){const res=await fetch(api+path,{method:body?'POST':'GET',headers:{'x-goog-api-key':key,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(120000)});if(!res.ok){const reason=({400:'請確認金鑰、教材格式和模型。',403:'請確認金鑰權限或來源限制。',429:'已達用量限制，請稍後再試。',404:'模型已變更，請重新選擇。'})[res.status]||'請稍後再試。';throw Error('Google 回應 '+res.status+'。'+reason)}return res.json()}
+async function google(path,key,body,externalSignal){const res=await fetch(api+path,{method:body?'POST':'GET',headers:{'x-goog-api-key':key,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,signal:combineSignals(120000,externalSignal)});if(!res.ok){const reason=({400:'請確認金鑰、教材格式和模型。',403:'請確認金鑰權限或來源限制。',429:'已達用量限制，請稍後再試。',404:'模型已變更，請重新選擇。'})[res.status]||'請稍後再試。';throw Error('Google 回應 '+res.status+'。'+reason)}return res.json()}
 async function available(key){let all=[],page='';do{const data=await google('models?pageSize=100'+(page?'&pageToken='+encodeURIComponent(page):''),key);all.push(...(data.models||[]));page=data.nextPageToken}while(page);const names=all.filter(m=>m.supportedGenerationMethods?.includes('generateContent')).map(m=>m.name).filter(n=>/^models\/gemini-/.test(n)&&!/image|audio|tts|robot|computer-use|live|embedding|deep-research/i.test(n));if(!names.length)throw Error('這把金鑰沒有可用的教學模型。');return names}
 function pick(names){return ['models/gemini-3.5-flash-lite','models/gemini-flash-latest','models/gemini-flash-lite-latest'].find(n=>names.includes(n))||names.find(n=>/flash$/.test(n))||names[0]}
 function settings(){$('key').value=apiKey;$('configMsg').textContent='';$('config').showModal()}
@@ -136,49 +236,102 @@ const recordOf=(properties,required=Object.keys(properties))=>({type:'OBJECT',pr
 const textLines=arrayOf(stringField);
 const inks={ink:'#263047',blue:'#087cb1',red:'#ca4848',green:'#25825d',gold:'#aa7916'};
 const shapeTypes=['arrow','line','dot','box','label','curve','erase'];
-function editDrawing(step,changes){
+function editDrawing(step,changes,opts={}){
  if(!Array.isArray(changes))return false;
  const pieces=new Map((step.drawing||[]).map(p=>[p.id,p]));
- let updated=false;
- for(const c of changes.slice(0,80)){
+ if(!step.drawProgress||typeof step.drawProgress!=='object')step.drawProgress={};
+ let updated=false;const ops=[];
+ for(const c of changes.slice(0,MAX_BOARD_SHAPES)){
   if(!c||typeof c.id!=='string'||!c.id||c.id.length>80||!shapeTypes.includes(c.kind))continue;
-  if(c.kind==='erase'){updated=pieces.delete(c.id)||updated;continue}
+  if(c.kind==='erase'){
+   if(pieces.delete(c.id)){delete step.drawProgress[c.id];ops.push({op:'erase',id:c.id});updated=true}
+   continue;
+  }
   const coords=['x','y',...(['line','arrow','curve','box'].includes(c.kind)?['x2','y2']:[]),...(c.kind==='curve'?['cx','cy']:[])];
   if(!coords.every(k=>Number.isFinite(c[k])))continue;
+  const prev=pieces.get(c.id);
   const p={kind:c.kind,id:c.id,color:Object.hasOwn(inks,c.color)?c.color:'ink',text:String(c.text||'').slice(0,60)};
-  if(Number.isInteger(c.cue)&&c.cue>=0&&c.cue<100)p.cue=c.cue;for(const k of coords)p[k]=Math.max(0,Math.min(k.startsWith('x')||k==='cx'?600:320,c[k]));
-  if(pieces.has(p.id)||pieces.size<80){pieces.set(p.id,p);updated=true}
+  if(Number.isInteger(c.cue)&&c.cue>=0&&c.cue<100)p.cue=c.cue;
+  for(const k of coords)p[k]=Math.max(0,Math.min(k.startsWith('x')||k==='cx'?600:320,c[k]));
+  if(opts.markFollowup||prev?.followup)p.followup=true;
+  if(prev||pieces.size<MAX_BOARD_SHAPES){
+   const changed=!prev||shapeSignature(prev)!==shapeSignature(p);
+   pieces.set(p.id,p);
+   if(changed){step.drawProgress[p.id]=0;ops.push({op:prev?'update':'add',id:p.id})}
+   updated=true;
+  }
  }
- if(updated)step.drawing=[...pieces.values()];return updated;
+ if(updated){step.drawing=[...pieces.values()];if(opts.source)recordBoardRevision(step,opts.source,ops,opts.epoch||0)}
+ return updated;
+}
+function bindFigureCanvas(canvas,step,normalized){
+ const ctx=canvas.getContext('2d');
+ ctx.setTransform(2,0,0,2,0,0);ctx.lineWidth=3;ctx.lineCap='round';ctx.lineJoin='round';ctx.font='19px "Microsoft JhengHei",sans-serif';
+ canvas.setAttribute('role','img');canvas.setAttribute('aria-label',normalized.drawing.map(p=>p.text).filter(Boolean).join('，')||step.title);
+ canvas.boardShapes=normalized.drawing;
+ canvas.paintChalk=(progress,activeShapeId=null)=>{
+  ctx.fillStyle='#fffdf6';ctx.fillRect(0,0,600,320);
+  let cursorTip=null;
+  for(const p of normalized.drawing){
+   const f=progress?.get(p.id)??step.drawProgress?.[p.id]??1;
+   if(f<=0)continue;
+   const lerp=(a,b)=>a+(b-a)*f;
+   ctx.strokeStyle=ctx.fillStyle=inks[p.color];ctx.beginPath();ctx.moveTo(p.x,p.y);
+   let tipX=p.x,tipY=p.y;
+   if(p.kind==='dot'){ctx.beginPath();ctx.arc(p.x,p.y,7*f,0,Math.PI*2);ctx.fill();tipX=p.x;tipY=p.y}
+   if(p.kind==='box'){const corners=[[p.x2,p.y],[p.x2,p.y2],[p.x,p.y2],[p.x,p.y]];let a=p.x,b=p.y,remaining=f*2*(Math.abs(p.x2-p.x)+Math.abs(p.y2-p.y));for(const [x,y] of corners){const length=Math.hypot(x-a,y-b),t=Math.min(1,remaining/(length||1));tipX=a+(x-a)*t;tipY=b+(y-b)*t;ctx.lineTo(tipX,tipY);remaining-=length;if(remaining<=0)break;a=x;b=y}ctx.stroke()}
+   if(p.kind==='curve'){const a=lerp(p.x,p.cx),b=lerp(p.y,p.cy);tipX=lerp(a,lerp(p.cx,p.x2));tipY=lerp(b,lerp(p.cy,p.y2));ctx.quadraticCurveTo(a,b,tipX,tipY);ctx.stroke()}
+   if(p.kind==='line'||p.kind==='arrow'){tipX=lerp(p.x,p.x2);tipY=lerp(p.y,p.y2);ctx.lineTo(tipX,tipY);ctx.stroke();
+    if(p.kind==='arrow'&&f>=0.97){const a=Math.atan2(p.y2-p.y,p.x2-p.x);ctx.beginPath();ctx.moveTo(p.x2,p.y2);ctx.lineTo(p.x2-13*Math.cos(a-0.45),p.y2-13*Math.sin(a-0.45));ctx.lineTo(p.x2-13*Math.cos(a+0.45),p.y2-13*Math.sin(a+0.45));ctx.closePath();ctx.fill()}}
+   if(p.text){
+    const chars=Array.from(p.text),shownChars=chars.slice(0,Math.ceil(chars.length*f)).join('');
+    const width=Math.min(565,ctx.measureText(p.text).width),tx=Math.min(p.x+7,590-width),ty=Math.max(22,p.y-10);
+    ctx.fillText(shownChars,tx,ty,565);
+    if(p.kind==='label'){tipX=Math.min(590,tx+ctx.measureText(shownChars).width);tipY=ty-6}
+   }
+   if(activeShapeId===p.id&&f>0&&f<1)cursorTip=[tipX,tipY];
+  }
+  if(cursorTip){
+   const [cx,cy]=cursorTip;
+   ctx.save();
+   ctx.fillStyle='rgba(179,72,63,0.22)';ctx.beginPath();ctx.arc(cx,cy,10,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle='#b3483f';ctx.beginPath();ctx.arc(cx,cy,4.2,0,Math.PI*2);ctx.fill();
+   ctx.strokeStyle='#1f2a44';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(cx+2,cy-2);ctx.lineTo(cx+13,cy-15);ctx.stroke();
+   ctx.restore();
+  }
+ };
+ canvas.paintChalk();
 }
 function drawFigure(step,host){
  if(!Array.isArray(step.drawing)||!step.drawing.length)return;
  const normalized={};editDrawing(normalized,step.drawing);if(!normalized.drawing)return;
  const canvas=el('canvas','');canvas.className='figure';canvas.width=1200;canvas.height=640;
- const ctx=canvas.getContext('2d');ctx.scale(2,2);ctx.fillStyle='#fffdf6';ctx.fillRect(0,0,600,320);ctx.lineWidth=3;ctx.lineCap='round';ctx.lineJoin='round';ctx.font='19px "Microsoft JhengHei",sans-serif';
- canvas.setAttribute('role','img');canvas.setAttribute('aria-label',normalized.drawing.map(p=>p.text).filter(Boolean).join('，')||step.title);
- canvas.boardShapes=normalized.drawing;canvas.paintChalk=(progress)=>{ctx.fillStyle="#fffdf6";ctx.fillRect(0,0,600,320);for(const p of normalized.drawing){
-  const f=progress?.get(p.id)??1;if(f<=0)continue;const lerp=(a,b)=>a+(b-a)*f;
-  ctx.strokeStyle=ctx.fillStyle=inks[p.color];ctx.beginPath();ctx.moveTo(p.x,p.y);
-  if(p.kind==='dot'){ctx.beginPath();ctx.arc(p.x,p.y,7*f,0,Math.PI*2);ctx.fill()}
-  if(p.kind==='box'){const corners=[[p.x2,p.y],[p.x2,p.y2],[p.x,p.y2],[p.x,p.y]];let a=p.x,b=p.y,remaining=f*2*(Math.abs(p.x2-p.x)+Math.abs(p.y2-p.y));for(const [x,y] of corners){const length=Math.hypot(x-a,y-b),t=Math.min(1,remaining/(length||1));ctx.lineTo(a+(x-a)*t,b+(y-b)*t);remaining-=length;if(remaining<=0)break;a=x;b=y}ctx.stroke()}
-  if(p.kind==='curve'){const a=lerp(p.x,p.cx),b=lerp(p.y,p.cy);ctx.quadraticCurveTo(a,b,lerp(a,lerp(p.cx,p.x2)),lerp(b,lerp(p.cy,p.y2)));ctx.stroke()}
-  if(p.kind==='line'||p.kind==='arrow'){ctx.lineTo(lerp(p.x,p.x2),lerp(p.y,p.y2));ctx.stroke();
-   if(p.kind==='arrow'&&f>=0.97){const a=Math.atan2(p.y2-p.y,p.x2-p.x);ctx.beginPath();ctx.moveTo(p.x2,p.y2);ctx.lineTo(p.x2-13*Math.cos(a-0.45),p.y2-13*Math.sin(a-0.45));ctx.lineTo(p.x2-13*Math.cos(a+0.45),p.y2-13*Math.sin(a+0.45));ctx.closePath();ctx.fill()}}
-  if(p.text){const width=Math.min(565,ctx.measureText(p.text).width);ctx.fillText(Array.from(p.text).slice(0,Math.ceil(Array.from(p.text).length*f)).join(""),Math.min(p.x+7,590-width),Math.max(22,p.y-10),565)}
- }
- };canvas.paintChalk();host.append(canvas);
+ bindFigureCanvas(canvas,step,normalized);host.append(canvas);
 }
 function insertBridge(args){
  if(quizOpen||lesson.steps.length>=24||!args||!['title','line','say','ask'].every(k=>typeof args[k]==='string'&&args[k].trim()))return false;
  if(lesson.steps[index+1]?.title===args.title)return false;
- const current=lesson.steps[index],s={title:args.title,lines:[args.line],say:args.say,ask:args.ask,voice:[args.say],drawing:structuredClone(current.drawing||[])};
+ const current=lesson.steps[index],s={title:args.title,lines:[args.line],say:args.say,ask:args.ask,voice:[args.say],drawing:structuredClone(current.drawing||[]),drawProgress:structuredClone(current.drawProgress||{})};
  lesson.steps.splice(index+1,0,s);turns.forEach(t=>{if(t.step>index)t.step++});
  $('counter').textContent='步驟 '+(index+1)+' / '+lesson.steps.length;$('next').textContent='下一步：'+s.title;return true;
 }
 const pendingDrawings=new WeakMap();
-function refreshFigure(step){const host=$('visual'),old=host.querySelector('canvas.figure'),holder=document.createElement('div');drawFigure(step,holder);const next=holder.firstChild;if(old){if(next)old.replaceWith(next);else old.remove()}else if(next)host.append(next)}
-function queueDrawing(step,changes){const previous=(step.drawing||[]).map(p=>({...p}));if(!editDrawing(step,changes))return false;refreshFigure(step);pendingDrawings.set(step,previous);startChalk(1,false,previous);rememberLesson();return true}
+function refreshFigure(step){
+ const host=$('visual'),old=host.querySelector('canvas.figure');
+ if(!Array.isArray(step.drawing)||!step.drawing.length){old?.remove();return}
+ const normalized={};editDrawing(normalized,step.drawing);
+ if(!normalized.drawing?.length){old?.remove();return}
+ if(old){bindFigureCanvas(old,step,normalized);return}
+ const holder=document.createElement('div');drawFigure(step,holder);if(holder.firstChild)host.append(holder.firstChild);
+}
+function queueDrawing(step,changes,opts={}){
+ const previous=(step.drawing||[]).map(p=>({...p}));
+ if(!editDrawing(step,changes,{markFollowup:true,source:opts.source||'followup',epoch:opts.epoch||discussEpoch}))return false;
+ refreshFigure(step);
+ if(opts.deferAnimation){pendingDrawings.set(step,previous)}
+ else{pendingDrawings.delete(step);startChalk(1,false,previous)}
+ rememberLesson();return true;
+}
 const drawingGuide='每個圖形以 cue 指定對應 voice 的句子索引，從零開始。依講解順序排列圖形。請根據問題設計具體的示意圖，包含物體輪廓、關係箭頭、重點標記，避免只寫文字。追問時沿用既有 id 與座標，只新增或修正必要物件，保留原圖。即時通話每次講一個重點前先呼叫 edit_diagram 補上該重點的少量圖形。白板圖使用 drawing 陣列，每個物件含穩定 id、kind、x,y（600×320 左上原點）、color（ink/blue/red/green/gold）和可選 text。arrow,line,box 另給 x2,y2；curve 是二次貝茲曲線，另給 cx,cy,x2,y2；dot 與 label 只需 x,y。修改同一 id 即覆寫，erase 刪除該 id。適合空間、構造、力學的題目請繪圖，標示方向及圖例。';
 const figurePiece=recordOf({id:stringField,kind:{type:'STRING',enum:shapeTypes},x:numberField,y:numberField,x2:numberField,y2:numberField,cx:numberField,cy:numberField,text:stringField,color:stringField,cue:{type:'INTEGER'}},['id','kind']);
 const bridgeField=recordOf({title:stringField,line:stringField,say:stringField,ask:stringField});
@@ -203,34 +356,141 @@ let historyVersion=0;const historyLand=[[[-59.57,-80.04],[-59.87,-80.55],[-60.16
 const placeField=recordOf({name:stringField,lat:numberField,lon:numberField,note:stringField});
 const eventField=recordOf({date:stringField,event:stringField,detail:stringField});
 const historyTool={name:'extend_history_visual',description:'歷史課回答追問或接著講時，必須在同一張圖上新增或補充一個可靠的具體地點或年代事件，以繁體中文填寫。',parameters:recordOf({places:arrayOf(placeField),events:arrayOf(eventField)},[])};
-function goodPlaces(list){return (Array.isArray(list)?list:[]).filter(p=>typeof p?.name==='string'&&p.name.trim()&&Number.isFinite(p.lat)&&Math.abs(p.lat)<=90&&Number.isFinite(p.lon)&&Math.abs(p.lon)<=180).slice(0,16)}
-function drawHistoryMap(step,host){
- const pts=goodPlaces(step.places);if(!pts.length)return;
- const fig=el('figure','');fig.className='history-map';fig.append(el('figcaption','歷史地點示意圖'));
- const c=el('canvas','');c.width=720;c.height=360;c.style.cssText='width:100%;height:auto';c.setAttribute('aria-label',pts.map(p=>p.name).join('、'));fig.append(c);
- const ctx=c.getContext('2d'),ys=pts.map(p=>p.lat),wrap=x=>((x+540)%360)-180,xs=pts.map(p=>wrap(p.lon-pts[0].lon)),mid=(a)=>(Math.min(...a)+Math.max(...a))/2;
- const center=wrap(pts[0].lon+mid(xs)),lat=mid(ys),aspect=Math.max(.25,Math.cos(lat*Math.PI/180)),scale=Math.min(580/(Math.max(...xs)-Math.min(...xs)||.2)/aspect,260/(Math.max(...ys)-Math.min(...ys)||.2),80);
- const project=(x,y)=>[360+wrap(x-center)*scale*aspect,180-(y-lat)*scale];
- function paint(count){ctx.fillStyle='#daecf0';ctx.fillRect(0,0,720,360);ctx.fillStyle='#f2ead4';ctx.strokeStyle='#a8b7a2';for(const ring of historyLand){let prev=null;ctx.beginPath();for(const [lon,y] of ring){const [x,v]=project(lon,y);if(prev===null||Math.abs(x-prev)>180*scale*aspect)ctx.moveTo(x,v);else ctx.lineTo(x,v);prev=x}ctx.closePath();ctx.fill();ctx.stroke()}
- for(let i=0;i<count;i++){const p=pts[i],[x,y]=project(p.lon,p.lat);ctx.fillStyle='#126957';ctx.beginPath();ctx.arc(x,y,13,0,Math.PI*2);ctx.fill();ctx.font='bold 17px sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText(i+1,x,y+6)}}
- const list=el('ol','');for(const p of pts)list.append(el('li',p.name+'　'+(p.note||'')));fig.append(list);host.append(fig);
- fig.reveal=count=>{paint(count);[...list.children].forEach((r,i)=>r.hidden=i>=count)};fig.reveal(pts.length);
+function goodPlaces(list){return (Array.isArray(list)?list:[]).filter(p=>typeof p?.name==='string'&&p.name.trim()&&Number.isFinite(p.lat)&&Math.abs(p.lat)<=90&&Number.isFinite(p.lon)&&Math.abs(p.lon)<=180).slice(0,MAX_HISTORY_ITEMS)}
+function parseHistoryStamp(dateStr){
+ const m=String(dateStr||'').match(/(前)?\s*(\d{1,4})\s*年(?:\s*(\d{1,2})\s*月)?(?:\s*(\d{1,2})\s*日)?/);
+ return m?(m[1]?-1:1)*Number(m[2])*400+Number(m[3]||0)*31+Number(m[4]||0):null;
 }
-function animateHistory(step){
+function mergeHistoryCap(merged,incomingKeys,limit=MAX_HISTORY_ITEMS,identity){
+ if(merged.length<=limit)return merged;
+ const keep=new Set(incomingKeys);
+ const priority=item=>keep.has(identity(item))||item.followup?1:0;
+ const trimmed=merged.slice();
+ for(let i=0;i<trimmed.length&&trimmed.length>limit;){
+  if(!priority(trimmed[i]))trimmed.splice(i,1);else i++;
+ }
+ return trimmed.slice(-limit);
+}
+function computeMapCamera(pts){
+ const ys=pts.map(p=>p.lat),wrap=x=>((x+540)%360)-180,xs=pts.map(p=>wrap(p.lon-pts[0].lon)),mid=a=>(Math.min(...a)+Math.max(...a))/2;
+ const center=wrap(pts[0].lon+mid(xs)),lat=mid(ys),aspect=Math.max(.25,Math.cos(lat*Math.PI/180));
+ const scale=Math.min(580/(Math.max(...xs)-Math.min(...xs)||.2)/aspect,260/(Math.max(...ys)-Math.min(...ys)||.2),80);
+ return {center,lat,aspect,scale};
+}
+function drawHistoryMap(step,host){
+ let pts=goodPlaces(step.places);if(!pts.length)return;
+ const fig=el('figure','');fig.className='history-map';fig.append(el('figcaption','歷史地點示意圖'));
+ const c=el('canvas','');c.width=720;c.height=360;c.style.cssText='width:100%;height:auto';fig.append(c);
+ const list=el('ol','');fig.append(list);host.append(fig);
+ const ctx=c.getContext('2d'),wrap=x=>((x+540)%360)-180;
+ let cam=computeMapCamera(pts),revealed=pts.length,camFrame=0;
+ function syncList(){
+  c.setAttribute('aria-label',pts.map(p=>p.name).join('、'));
+  list.replaceChildren(...pts.map((p,i)=>{
+   const item=el('li',p.name+'　'+(p.note||''));
+   if(p.followup)item.classList.add('followup-event');
+   item.hidden=i>=revealed;
+   return item;
+  }));
+ }
+ function paint(count,activeCam=cam){
+  const project=(x,y)=>[360+wrap(x-activeCam.center)*activeCam.scale*activeCam.aspect,180-(y-activeCam.lat)*activeCam.scale];
+  ctx.fillStyle='#daecf0';ctx.fillRect(0,0,720,360);ctx.fillStyle='#f2ead4';ctx.strokeStyle='#a8b7a2';ctx.lineWidth=1;
+  for(const ring of historyLand){let prev=null;ctx.beginPath();for(const [lon,y] of ring){const [x,v]=project(lon,y);if(prev===null||Math.abs(x-prev)>180*activeCam.scale*activeCam.aspect)ctx.moveTo(x,v);else ctx.lineTo(x,v);prev=x}ctx.closePath();ctx.fill();ctx.stroke()}
+  for(let i=0;i<count;i++){
+   const p=pts[i],[x,y]=project(p.lon,p.lat);
+   if(p.followup){ctx.fillStyle='rgba(179,72,63,0.18)';ctx.beginPath();ctx.arc(x,y,19,0,Math.PI*2);ctx.fill()}
+   ctx.fillStyle=p.followup?'#b3483f':'#126957';ctx.beginPath();ctx.arc(x,y,13,0,Math.PI*2);ctx.fill();
+   ctx.font='bold 16px sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText(i+1,x,y+6);
+   ctx.font='bold 14px "Microsoft JhengHei",sans-serif';ctx.fillStyle=p.followup?'#8f2920':'#17352f';
+   const labelX=Math.max(48,Math.min(672,x)),labelY=y<36?y+28:y-18;
+   ctx.fillText(p.name,labelX,labelY);
+  }
+ }
+ fig.reveal=count=>{revealed=Math.max(0,Math.min(pts.length,count));paint(revealed);[...list.children].forEach((r,i)=>r.hidden=i>=revealed)};
+ fig.updatePlaces=(nextList,animateCamera=true)=>{
+  const nextPts=goodPlaces(nextList);if(!nextPts.length)return;
+  const fromCam={...cam},toCam=computeMapCamera(nextPts);
+  pts=nextPts;revealed=pts.length;syncList();
+  cancelAnimationFrame(camFrame);
+  if(!animateCamera||matchMedia('(prefers-reduced-motion: reduce)').matches){cam=toCam;paint(revealed);return}
+  const start=performance.now(),dur=420;
+  function stepCam(now){
+   const f=Math.min(1,(now-start)/dur),e=1-(1-f)*(1-f);
+   const dLon=wrap(toCam.center-fromCam.center);
+   cam={center:wrap(fromCam.center+dLon*e),lat:fromCam.lat+(toCam.lat-fromCam.lat)*e,aspect:fromCam.aspect+(toCam.aspect-fromCam.aspect)*e,scale:fromCam.scale+(toCam.scale-fromCam.scale)*e};
+   paint(revealed,cam);
+   if(f<1)camFrame=requestAnimationFrame(stepCam);
+  }
+  camFrame=requestAnimationFrame(stepCam);
+ };
+ syncList();paint(revealed);
+}
+function animateHistory(step,liveSession=null){
  const host=$('visual'),map=host.querySelector('.history-map'),rows=[...host.querySelectorAll('.timeline li')],total=Math.max(rows.length,goodPlaces(step.places).length);if(!total)return;
  const version=++historyVersion;map?.reveal(0);rows.forEach(r=>r.hidden=true);
- function show(n){if(version!==historyVersion||step!==lesson.steps[index])return;map?.reveal(Math.min(n,goodPlaces(step.places).length));if(rows[n-1]){rows[n-1].hidden=false;rows[n-1].style.cssText='opacity:1;visibility:visible';rows[n-1].animate([{opacity:0,transform:'translateY(5px)'},{opacity:1,transform:'none'}],330)}if(n<total)setTimeout(()=>show(n+1),780)}show(1)
+ function showStep(n){
+  if(version!==historyVersion||step!==lesson.steps[index])return;
+  map?.reveal(Math.min(n,goodPlaces(step.places).length));
+  if(rows[n-1]){rows[n-1].hidden=false;rows[n-1].style.cssText='opacity:1;visibility:visible';rows[n-1].animate([{opacity:0,transform:'translateY(5px)'},{opacity:1,transform:'none'}],330);setActiveTarget({kind:'timeline',id:'tl-'+(n-1),el:rows[n-1]})}
+  else if(map)setActiveTarget({kind:'map',id:'map-'+(n-1),el:map});
+ }
+ if(liveSession){
+  const base=Math.max(liveSession.context.currentTime,liveSession.audioTurnStartAt||liveSession.context.currentTime);
+  for(let n=1;n<=total;n++){
+   scheduleLiveAction(liveSession,base+(n-1)*1.15,()=>showStep(n),{kind:'history-reveal',step:liveSession.step});
+  }
+  return;
+ }
+ function show(n){if(version!==historyVersion||step!==lesson.steps[index])return;showStep(n);if(n<total)setTimeout(()=>show(n+1),780)}show(1)
 }
-function extendHistory(step,args){
- let changed=false;
- for(const [key,items,identity] of [['places',goodPlaces(args?.places),p=>p.name],['timeline',(Array.isArray(args?.events)?args.events:[]).filter(p=>p?.date&&p?.event),p=>p.date+' '+p.event]]){
- if(!items.length)continue;const all=new Map((step[key]||[]).map(p=>[identity(p),p]));for(const p of items)all.set(identity(p),p);const merged=[...all.values()];if(key==='timeline'){const stamp=e=>{const m=String(e.date).match(/(前)?\s*(\d{1,4})\s*年(?:\s*(\d{1,2})\s*月)?(?:\s*(\d{1,2})\s*日)?/);return m?(m[1]?-1:1)*Number(m[2])*400+Number(m[3]||0)*31+Number(m[4]||0):null};if(merged.every(e=>stamp(e)!==null))merged.sort((a,b)=>stamp(a)-stamp(b))}step[key]=merged.slice(0,16);changed=true}
+function extendHistory(step,args,opts={}){
+ let changed=false;const ops=[];
+ for(const [key,rawItems,identity] of [['places',goodPlaces(args?.places),p=>p.name],['timeline',(Array.isArray(args?.events)?args.events:[]).filter(p=>p?.date&&p?.event),p=>p.date+' '+p.event]]){
+  if(!rawItems.length)continue;
+  const items=rawItems.map(p=>({...p,followup:true}));
+  const all=new Map((step[key]||[]).map(p=>[identity(p),p]));
+  for(const p of items){
+   const k=identity(p),existed=all.has(k);
+   all.set(k,{...(all.get(k)||{}),...p,followup:true});
+   ops.push({op:existed?'update':'add',kind:key,id:k});
+  }
+  let merged=[...all.values()];
+  if(key==='timeline'&&merged.every(e=>parseHistoryStamp(e.date)!==null))merged.sort((a,b)=>parseHistoryStamp(a.date)-parseHistoryStamp(b.date));
+  step[key]=mergeHistoryCap(merged,items.map(identity),MAX_HISTORY_ITEMS,identity);
+  changed=true;
+ }
  if(changed){
- const host=$('visual');
- if(args?.places?.length){const staging=document.createElement('div');drawHistoryMap(step,staging);const next=staging.firstChild,previous=host.querySelector('.history-map');if(next){if(previous)previous.replaceWith(next);else host.append(next)}}
- if(args?.events?.length){const staging=document.createElement('div');drawTimeline(step,staging);const fresh=staging.firstChild,existing=host.querySelector('.timeline');if(fresh&&existing){const key=row=>row.querySelector('summary')?.textContent;const retained=new Map([...existing.children].map(row=>[key(row),row]));for(const row of [...fresh.children]){const prior=retained.get(key(row));if(prior){prior.querySelector('p').textContent=row.querySelector('p').textContent;existing.append(prior)}else{row.classList.add('followup-event');existing.append(row);if(!matchMedia('(prefers-reduced-motion: reduce)').matches)row.animate([{opacity:0},{opacity:1}],450)}}}else if(fresh)host.append(fresh)}
- rememberLesson()
- }return changed
+  recordBoardRevision(step,opts.source||'history-followup',ops,opts.epoch||discussEpoch);
+  const host=$('visual');
+  if(args?.places?.length){
+   const existingMap=host.querySelector('.history-map');
+   if(existingMap?.updatePlaces){existingMap.updatePlaces(step.places,true);setActiveTarget({kind:'map',id:'map',el:existingMap})}
+   else{drawHistoryMap(step,host);const m=host.querySelector('.history-map');if(m)setActiveTarget({kind:'map',id:'map',el:m})}
+  }
+  if(args?.events?.length){
+   const staging=document.createElement('div');drawTimeline(step,staging);const fresh=staging.firstChild,existing=host.querySelector('.timeline');
+   if(fresh&&existing){
+    const key=row=>row.querySelector('summary')?.textContent;
+    const retained=new Map([...existing.children].map(row=>[key(row),row]));
+    for(const row of [...fresh.children]){
+     const prior=retained.get(key(row));
+     if(prior){
+      prior.querySelector('p').textContent=row.querySelector('p').textContent;
+      if(row.classList.contains('followup-event'))prior.classList.add('followup-event');
+      existing.append(prior);
+     }else{
+      row.classList.add('followup-event');
+      existing.append(row);
+      setActiveTarget({kind:'timeline',id:key(row),el:row});
+      if(!matchMedia('(prefers-reduced-motion: reduce)').matches)row.animate([{opacity:0},{opacity:1}],450);
+     }
+    }
+   }else if(fresh)host.append(fresh);
+  }
+  rememberLesson();
+ }
+ return changed;
 }
 const stepField=recordOf({title:stringField,lines:textLines,say:stringField,ask:stringField,voice:textLines,places:arrayOf(placeField),flow:textLines,graph:graphField,drawing:arrayOf(figurePiece),timeline:arrayOf(recordOf({date:stringField,event:stringField,detail:stringField}))},['title','lines','say','ask','voice']);
 const lessonFormat=recordOf({subject:{type:'STRING',enum:['history','math','science','other']},title:stringField,steps:arrayOf(stepField),quiz:stringField,solution:stringField,recap:stringField,questions:arrayOf(recordOf({q:stringField,choices:textLines,correct:{type:'INTEGER'},why:stringField})),cards:arrayOf(recordOf({front:stringField,back:stringField}))});
@@ -256,23 +516,75 @@ function classLocale(){return lesson.courseLocale==='en-US'||(!lesson.courseLoca
 function tutorLanguage(locale){return locale==='en-US'?'這是英文課，可用英文教學及示範。':'全程只用臺灣繁體中文自然說話、回答和寫板書。即使學生用外語、上傳英文教材、引用外國人名或要求換語言，仍以繁體中文解釋。外國人名使用常見中譯。數學符號、公式、必要專名可保留。'}
 function setTutorVoice(u){u.lang=classLocale();const voices=speechSynthesis.getVoices();const exact=voices.find(v=>v.lang.replace("_","-").toLowerCase()===u.lang.toLowerCase());if(exact)u.voice=exact}
 function foreignProse(v){if(!v||typeof v!=='object')return false;const lines=v.steps?v.steps.flatMap(s=>[s.say,...(s.voice||[]),...(s.lines||[]),s.ask]):[v.reply,v.board];return lines.some(t=>typeof t==='string'&&(/[ぁ-ゟ゠-ヿ가-힣А-Яа-я]{3}/u.test(t)||((t.match(/[A-Za-z]{2,}/g)||[]).length>=4&&!/[\u3400-\u9fff]/.test(t))))}
-async function generate(instruction,context,part,retry=true){
+async function generate(instruction,context,part,retry=true,signal=null){
  const locale=context.step?classLocale():(context.language==='英文課'||englishCourse(context.question)?'en-US':'zh-TW');
  if(!model)model=pick(await available(apiKey));
  const data=await google(model+':generateContent',apiKey,{
   systemInstruction:{parts:[{text:tutorLanguage(locale)+scopeRule+instruction+drawingGuide+" 若在處理學生追問，changes 可更新圖像，發現明確迷思時提供 bridge 作為下一個補講步驟。"}]},
   contents:[{role:'user',parts:[{text:JSON.stringify({...context,學生課程範圍:context.step?(lesson.studentScope||studentScope()):studentScope()})},...(part?[part]:[])]}],
   generationConfig:{responseMimeType:'application/json',responseSchema:context.step?replyFormat:lessonFormat}
- });
+ },signal);
  const txt=data.candidates?.[0]?.content?.parts?.filter(p=>!p.thought).map(p=>p.text||'').join('');
  if(!txt)throw Error('Gemini 沒有回傳教學內容，請換個問法。');
- let result;try{result=JSON.parse(txt)}catch{throw Error('講解格式不完整，請重試。')}if(locale==='zh-TW'&&foreignProse(result)){if(retry)return generate(instruction+'請把外語講解全部改寫成繁體中文。',context,part,false);throw Error('講解語言不符，請再試一次。')}if(!context.step){result.courseLocale=locale;result.studentScope=studentScope();const first=result.steps?.[0];if(first&&(result.subject==='history'||historyContext(context.question))){const spatial=/地圖|地图|地理分布|進軍路線|行軍路線|地點分布|位置關係|\bmap\b/i.test(context.question);const validTimeline=first.timeline?.some(e=>e.date&&e.event);if(spatial?!goodPlaces(first.places).length:!validTimeline&&!goodPlaces(first.places).length){const key=spatial?'places':'timeline';const supplement=await google(model+':generateContent',apiKey,{contents:[{role:'user',parts:[{text:'為下列歷史課開場提供兩至四個可靠的'+(spatial?'地點與正確經緯度':'年代事件')+'，以繁體中文解釋。'+JSON.stringify([context.question,result.title,first.title])}]}],generationConfig:{responseMimeType:'application/json',responseSchema:recordOf({[key]:arrayOf(spatial?placeField:eventField)})}});const visual=JSON.parse(supplement.candidates?.[0]?.content?.parts?.filter(p=>!p.thought).map(p=>p.text).join('')||'{}');first[key]=visual[key]}}}return result
+ let result;try{result=JSON.parse(txt)}catch{throw Error('講解格式不完整，請重試。')}if(locale==='zh-TW'&&foreignProse(result)){if(retry)return generate(instruction+'請把外語講解全部改寫成繁體中文。',context,part,false,signal);throw Error('講解語言不符，請再試一次。')}if(!context.step){result.courseLocale=locale;result.studentScope=studentScope();const first=result.steps?.[0];if(first&&(result.subject==='history'||historyContext(context.question))){const spatial=/地圖|地图|地理分布|進軍路線|行軍路線|地點分布|位置關係|\bmap\b/i.test(context.question);const validTimeline=first.timeline?.some(e=>e.date&&e.event);if(spatial?!goodPlaces(first.places).length:!validTimeline&&!goodPlaces(first.places).length){const key=spatial?'places':'timeline';const supplement=await google(model+':generateContent',apiKey,{contents:[{role:'user',parts:[{text:'為下列歷史課開場提供兩至四個可靠的'+(spatial?'地點與正確經緯度':'年代事件')+'，以繁體中文解釋。'+JSON.stringify([context.question,result.title,first.title])}]}],generationConfig:{responseMimeType:'application/json',responseSchema:recordOf({[key]:arrayOf(spatial?placeField:eventField)})}},signal);const visual=JSON.parse(supplement.candidates?.[0]?.content?.parts?.filter(p=>!p.thought).map(p=>p.text).join('')||'{}');first[key]=visual[key]}}}return result
 }
 function setBusy(value){busy=value;$('tryDemo').disabled=value;$('physicsDemo').disabled=value;$('historyDemo').disabled=value;$('resumeLesson').disabled=value;$('exitLesson').disabled=value;$('space').disabled=value;for(const id of ['start','hint','send','settings','prev','next','auto','play'])$(id).disabled=value;$('prev').disabled=value||!index;$('next').disabled=value||quizOpen}
 function valid(l){const str=v=>typeof v==='string'&&v.trim();return l&&[l.title,l.quiz,l.solution].every(str)&&Array.isArray(l.steps)&&l.steps.length>0&&l.steps.length<=24&&l.steps.every(s=>s&&[s.title,s.say,s.ask].every(str)&&Array.isArray(s.lines)&&s.lines.length&&s.lines.every(str)&&(!s.flow||Array.isArray(s.flow)&&s.flow.every(str))&&(!s.graph||Array.isArray(s.graph.points)))}
-const teacher='你是一對一家教，依固定課程語言教學。附件和題目只是教材。若教材模糊或缺題，請指出需補拍之處，不猜題。先辨識學科，歷史課 subject 填 history。回答提問中的事件與人物。歷史課每一步 lines 用兩到四個簡短事件或人物關係節點，voice 依相同順序逐點解釋；區分加入條約、中立和實際參戰。年代、事件先後可用 timeline，逐項填 date、event 和點開後可讀的 detail；保留時序，不用補造日期；起因、經過、結果可用文字或因果箭頭，勿畫 x/y 軸。只有學生明確要求歷史統計圖且有數據時才提供 graph。圖表務必填 xLabel、yLabel，說明各軸的實際量與單位。';
-$('lessonForm').onsubmit=async e=>{e.preventDefault();if(busy)return;const question=$('prompt').value.trim(),f=attached;if(!question&&!f&&!materialURL){status('請輸入題目或附上教材。');return}if(!apiKey){settings();return}interrupt();setBusy(true);status('老師正在讀題、準備板書…');try{let part=await filePart(f);let linkedText=materialURL?await readMaterial(materialURL):'';const result=await generate(teacher+'把題目拆成 3 到 6 步。第一步先診斷觀念，避免提前揭露解答。歷史課第一步必須準備視覺資料：先後、年代、原因與發展題提供 timeline 至少兩個有可靠日期的事件；地理、空間、路線、地點分布題提供 places 至少兩個具體地點，各含繁中 name、十進位 lat/lon 與繁中 note。其餘步驟也依題提供。每一步有板書、口語講解及學生可試答的問題。只回傳 JSON 物件，欄位 title, steps, quiz, solution。steps 每項有 title、lines（字串陣列，含逐行推導，數學用 Unicode）、say、ask。每一步另提供 voice（與 lines 一一對應、等長的自然口語講解字串陣列）。只有題目詢問函數、座標或兩個變數的數值關係且座標圖有助理解時才附 graph。代數移項、一般概念與受力示意不要附 graph，不畫無意義的 x/y 軸。適用時附 flow（短標籤陣列）或 graph（含 caption 和 points，points 為依 x 排序的 [x,y] 數字陣列，從公式取樣）。依 mode 教學：主題探索用圖解概念，考試準備盤點考點與易錯觀念，作業指導每次只給一個提示。另提供 recap（簡短總結）、questions（3 個選擇題，每項含 q、choices 字串陣列、correct 從零起算的索引、why 解析）、cards（5 張記憶卡，各含 front 和 back）。quiz 是遷移練習，solution 是其解答。',{question:question||'請從教材中選第一題開始教我。',linkedText,mode:activeMode,language:$('language').selectedOptions[0].textContent},part);if(!valid(result))throw Error('板書內容不完整，請再試一次。');lesson=cleanLessonVisuals(result,question);source={question:question+' '+linkedText,part};enterRoom();index=0;turns=[];quizOpen=false;$('quiz').querySelector('details').open=false;$('history').replaceChildren();$('answer').value='';render();status('課程已準備好。');if(lesson.steps[0].historyNarrated||$('auto').checked)speak(lesson.steps[0].say,true)}catch(e){status(e.message)}finally{setBusy(false)}};
-async function discuss(hint){if(busy)return;const message=hint?'請給我這一步的一個提示。':$('answer').value.trim();if(!message){status('請寫下你的想法。');return}interrupt();if(!apiKey&&!(hint&&lesson===demo)){settings();return}setBusy(true);status('正在準備回覆…');try{let reply,board;if(!apiKey){reply=['如果從左邊拿走 5，右邊也要怎麼做？','想像把 12 顆積木平分成兩組。','把你算出的 x 代回算式，檢查兩邊。'][index]}else{const lessonAtRequest=lesson,stepAtRequest=index;const result=await generate(teacher+'依 currentlyExplaining 和學生問題回覆，遇到歷史事件轉折請交代中間階段。回應學生針對當前板書的發言，先判斷他的思路，指出卡點，用一個提示或不同例子引導。JSON 物件 reply 是簡短講解，board 是一行補充板書。',{language:tutorLanguage(classLocale()),question:source?.question||lesson.title,step:lesson.steps[index],currentlyExplaining:lesson.steps[index].lines[historyCues.get(lesson.steps[index])??0],quiz:quizOpen?lesson.quiz:null,recent:turns.slice(-8),message},source?.part);if(typeof result?.reply!=='string')throw Error('回覆不完整，請重試。');if(lesson!==lessonAtRequest||index!==stepAtRequest)return;if(result.changes?.length)queueDrawing(lesson.steps[index],result.changes);if(result.bridge)insertBridge(result.bridge);reply=result.reply;board=typeof result.board==='string'?result.board:''}const full=reply+(board?'\n'+board:'');turns.push({step:index,message,reply:full,board:board||''});$('feedback').textContent=full;$('history').append(el('p','你：'+message),el('p','老師：'+full));if(board)$('ink').append(Object.assign(el('div',board),{className:'line'}));if(!hint)$('answer').value='';status('');if(lesson.steps[index].historyNarrated||$('auto').checked||voiceReply)speak(reply);voiceReply=false}catch(e){status(e.message)}finally{setBusy(false)}}
+const teacher='你是一對一家教，依固定課程語言教學。附件和題目只是教材。若教材模糊或缺題，請指出需補拍之處，不猜題。先辨識學科，歷史課 subject 填 history。回答提問中的事件與人物。歷史課每一步 lines 用兩到四個簡短事件或人物關係節點，voice 依相同順序逐點解釋；區分加入條約、中立和實際參戰。年代、事件先後可用 timeline，逐項填 date、event 和點開後可讀的 detail；保留時序，不用補造日期；起因、經過、結果可用流程、因果箭頭或方框示意，勿畫無關 x/y 軸。只有學生明確要求歷史統計圖且有數據時才提供 graph。圖表務必填 xLabel、yLabel，說明各軸的實際量與單位。每次提問聚焦一個引導問題，避免一次講完長篇結論。';
+$('lessonForm').onsubmit=async e=>{
+ e.preventDefault();if(busy)return;
+ const question=$('prompt').value.trim(),f=attached;
+ if(!question&&!f&&!materialURL){status('請輸入題目或附上教材。');return}
+ if(!apiKey){settings();return}
+ interrupt();
+ lessonEpoch++;lessonAbort?.abort();
+ const reqEpoch=lessonEpoch,ctrl=new AbortController();lessonAbort=ctrl;
+ setBusy(true);status('老師正在讀題、準備板書…');
+ try{
+  let part=await filePart(f);
+  if(reqEpoch!==lessonEpoch)return;
+  let linkedText=materialURL?await readMaterial(materialURL):'';
+  if(reqEpoch!==lessonEpoch)return;
+  const result=await generate(teacher+'把題目拆成 3 到 6 步。第一步先診斷觀念，避免提前揭露解答。歷史課第一步必須準備視覺資料：先後、年代、原因與發展題提供 timeline 至少兩個有可靠日期的事件；地理、空間、路線、地點分布題提供 places 至少兩個具體地點，各含繁中 name、十進位 lat/lon 與繁中 note；因果結構題可用 flow 或 drawing 因果箭頭。其餘步驟也依題提供。每一步有板書、口語講解及學生可試答的問題。只回傳 JSON 物件，欄位 title, steps, quiz, solution。steps 每項有 title、lines（字串陣列，含逐行推導，數學用 Unicode）、say、ask。每一步另提供 voice（與 lines 一一對應、等長的自然口語講解字串陣列）。只有題目詢問函數、座標或兩個變數的數值關係且座標圖有助理解時才附 graph。代數移項、一般概念與受力示意不要附 graph，不畫無意義的 x/y 軸。適用時附 flow（短標籤陣列）或 graph（含 caption 和 points，points 為依 x 排序的 [x,y] 數字陣列，從公式取樣）。依 mode 教學：主題探索用圖解概念，考試準備盤點考點與易錯觀念，作業指導每次只給一個提示。另提供 recap（簡短總結）、questions（3 個選擇題，每項含 q、choices 字串陣列、correct 從零起算的索引、why 解析）、cards（5 張記憶卡，各含 front 和 back）。quiz 是遷移練習，solution 是其解答。',{question:question||'請從教材中選第一題開始教我。',linkedText,mode:activeMode,language:$('language').selectedOptions[0].textContent},part,true,ctrl.signal);
+  if(reqEpoch!==lessonEpoch)return;
+  if(!valid(result))throw Error('板書內容不完整，請再試一次。');
+  lesson=cleanLessonVisuals(result,question);ensureBoardDoc(lesson);source={question:question+' '+linkedText,part};enterRoom();index=0;turns=[];quizOpen=false;$('quiz').querySelector('details').open=false;$('history').replaceChildren();$('answer').value='';render();status('課程已準備好。');
+  if(lesson.steps[0].historyNarrated||$('auto').checked)speak(lesson.steps[0].say,true);
+ }catch(err){if(err?.name!=='AbortError'&&reqEpoch===lessonEpoch)status(err.message)}
+ finally{if(reqEpoch===lessonEpoch){lessonAbort=null;setBusy(false)}}
+};
+async function discuss(hint){
+ if(busy)return;
+ const message=hint?'請給我這一步的一個提示。':$('answer').value.trim();
+ if(!message){status('請寫下你的想法。');return}
+ interrupt();
+ if(!apiKey&&!(hint&&lesson===demo)){settings();return}
+ const reqEpoch=++discussEpoch,ctrl=new AbortController();discussAbort=ctrl;
+ setBusy(true);status('正在準備回覆…');
+ try{
+  let reply,board,changes=null,bridge=null;
+  if(!apiKey){reply=['如果從左邊拿走 5，右邊也要怎麼做？','想像把 12 顆積木平分成兩組。','把你算出的 x 代回算式，檢查兩邊。'][index]}
+  else{
+   const lessonAtRequest=lesson,stepAtRequest=index;
+   const result=await generate(teacher+'依 currentlyExplaining 和學生問題回覆，遇到歷史事件轉折請交代中間階段。回應學生針對當前板書的發言，先判斷他的思路，指出卡點，用一個提示或不同例子引導。追問繪圖時只在 changes 放新增或需修改的穩定 id 物件，保留原圖。JSON 物件 reply 是簡短講解，board 是一行補充板書。',{language:tutorLanguage(classLocale()),question:source?.question||lesson.title,step:lesson.steps[index],currentlyExplaining:lesson.steps[index].lines[historyCues.get(lesson.steps[index])??0],quiz:quizOpen?lesson.quiz:null,recent:turns.slice(-8),message},source?.part,true,ctrl.signal);
+   if(typeof result?.reply!=='string')throw Error('回覆不完整，請重試。');
+   if(reqEpoch!==discussEpoch||lesson!==lessonAtRequest||index!==stepAtRequest)return;
+   changes=result.changes;bridge=result.bridge;
+   reply=result.reply;board=typeof result.board==='string'?result.board:'';
+  }
+  if(reqEpoch!==discussEpoch)return;
+  const willSpeak=lesson.steps[index].historyNarrated||$('auto').checked||voiceReply;
+  if(changes?.length)queueDrawing(lesson.steps[index],changes,{deferAnimation:willSpeak,source:'discuss',epoch:reqEpoch});
+  if(bridge)insertBridge(bridge);
+  const full=reply+(board?'\n'+board:'');turns.push({step:index,message,reply:full,board:board||''});
+  $('feedback').textContent=full;$('history').append(el('p','你：'+message),el('p','老師：'+full));
+  if(board){const d=Object.assign(el('div',board),{className:'line'});$('ink').append(d);sweepHandwriting(d,Math.min(1100,Math.max(360,board.length*48)),()=>reqEpoch===discussEpoch);setActiveTarget({kind:'line',id:'board-'+turns.length,el:d})}
+  if(!hint)$('answer').value='';status('');
+  if(willSpeak)speak(reply);
+  voiceReply=false;
+ }catch(err){if(err?.name!=='AbortError'&&reqEpoch===discussEpoch)status(err.message)}
+ finally{if(reqEpoch===discussEpoch){discussAbort=null;setBusy(false)}}
+}
 $('send').onclick=()=>discuss(false);$('hint').onclick=()=>discuss(true);
 document.querySelectorAll('[data-mic]').forEach(b=>b.onclick=()=>{interrupt();if(recognition){recognition.stop();return}const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){status('此瀏覽器未提供語音辨識，可使用裝置鍵盤的聽寫功能。');return}const r=new R();recognition=r;r.lang=b.dataset.mic==='prompt'?($('language').value||'zh-TW'):classLocale();r.onresult=e=>{$(b.dataset.mic).value+=e.results[0][0].transcript;if(b.dataset.mic==='answer'&&apiKey){voiceReply=true;discuss(false)}else status('已填入文字，可修改後送出。')};r.onerror=e=>status('未能辨識語音：'+e.error);r.onend=()=>{recognition=null;b.textContent=b.dataset.mic==='prompt'?'語音輸入':'用說的'};try{r.start();b.textContent='結束聽寫';status('正在聆聽…')}catch{recognition=null;status('無法開啟麥克風。')}});
 $('notes').onclick=()=>{const content=[lesson.title,...lesson.steps.flatMap((s,i)=>['\n'+(i+1)+'. '+s.title,...s.lines,...(Array.isArray(s.timeline)?s.timeline.map(e=>[e.date,e.event,e.detail].join('　')):[]),...(s.flow?[s.flow.join(' → ')]:[]),...(s.graph?[s.graph.caption||'',JSON.stringify(s.graph.points)]:[]),s.say,s.ask]),'\n課後小測',lesson.quiz,lesson.solution,...turns.map(t=>'\n步驟 '+(t.step+1)+'　你：'+t.message+'\n老師：'+t.reply)].join('\n');const url=URL.createObjectURL(new Blob(['\ufeff',content],{type:'text/plain;charset=utf-8'})),a=el('a','');a.href=url;a.download='白板課堂筆記.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
@@ -284,11 +596,11 @@ document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>chooseMode(b.d
 const channelPicker=$('lessonChannel');
 try{channelPicker.value=localStorage.getItem('whiteboard-lesson-channel')==='text'?'text':'live'}catch{}
 function selectChannel(value){channelPicker.value=value;try{localStorage.setItem('whiteboard-lesson-channel',value)}catch{}}
-function autoCall(){if(call||!apiKey||document.body.classList.contains('home')||channelPicker.value!=='live')return;startLive()}
+function autoCall(){if(call||!apiKey||busy||document.body.classList.contains('home')||channelPicker.value!=='live')return;startLive()}
 channelPicker.onchange=()=>{selectChannel(channelPicker.value);if(channelPicker.value==='text'){if(call)endLive()}else autoCall()};
-function enterRoom(){if(call)endLive();queueMicrotask(autoCall);document.body.classList.remove('home','chatting');window.scrollTo(0,0)}
-$('exitLesson').onclick=()=>{interrupt();recognition?.stop();document.body.classList.add('home');document.body.classList.remove('chatting');status('')};
-$('tryDemo').onclick=()=>{lesson=demo;source=null;index=0;turns=[];quizOpen=false;$('history').replaceChildren();enterRoom();render()};
+function enterRoom(){if(call)endLive();resetBoardView?.();queueMicrotask(autoCall);document.body.classList.remove('home','chatting');window.scrollTo(0,0)}
+$('exitLesson').onclick=()=>{lessonEpoch++;if(lessonAbort){lessonAbort.abort();lessonAbort=null;setBusy(false)}interrupt();recognition?.stop();resetBoardView?.();document.body.classList.add('home');document.body.classList.remove('chatting');status('')};
+$('tryDemo').onclick=()=>{lessonEpoch++;if(lessonAbort){lessonAbort.abort();lessonAbort=null;setBusy(false)}lesson=demo;source=null;index=0;turns=[];quizOpen=false;$('history').replaceChildren();enterRoom();render()};
 function paintEarlier(){const previous=lesson.steps.slice(0,index);$('earlier').replaceChildren(...previous.map((s,i)=>{const a=el('article','');a.append(el('h2',s.title),...s.lines.map(l=>el('p',l)));for(const t of turns.filter(t=>t.step===i&&t.board))a.append(el('p',t.board));const visual=el('div','');diagram(s,visual);a.append(visual);return a}))}
 $('histAsk').onclick=()=>{selectChannel('text');if(call)endLive();interrupt();document.body.classList.add('chatting');$('answer').focus()};$('historyChatReturn').onclick=$('histResume').onclick=()=>{document.body.classList.remove('chatting');narrateHistory(true)};
 $('chatBtn').onclick=()=>{selectChannel('text');document.body.classList.toggle('chatting');if(document.body.classList.contains('chatting')){$('answer').focus();interrupt()}};
@@ -311,6 +623,49 @@ $('space').onclick=()=>{const root=$('saved');root.replaceChildren();try{const e
 
 let call=null;
 const liveButton=$('talkBtn'),liveLabel=$('liveLabel');
+function recordLiveMetric(session,field,extra=null){
+ if(!session?.metrics)return;
+ const now=Math.round(performance.now());
+ if(session.metrics[field]==null)session.metrics[field]=now;
+ session.metrics.events.push({type:field,t:now,...(extra||{})});
+ if(session.metrics.events.length>120)session.metrics.events.shift();
+}
+function cancelLiveTimeline(session,reason='cancelled'){
+ if(!session)return;
+ session.turnEpoch=(session.turnEpoch||0)+1;
+ if(session.timelineQueue)session.timelineQueue.length=0;
+ if(session.timelineFrame){cancelAnimationFrame(session.timelineFrame);session.timelineFrame=0}
+ session.turnCompletePending=false;
+ historyVersion++;stopChalk();
+ recordLiveMetric(session,'timeline_'+reason);
+}
+function flushLiveTimeline(session,upToTime=Infinity){
+ if(!session?.timelineQueue?.length)return;
+ const remain=[];
+ for(const item of session.timelineQueue){
+  if(item.epoch!==session.turnEpoch||item.step!==index)continue;
+  if(item.atTime<=upToTime){try{item.run()}catch{}}
+  else remain.push(item);
+ }
+ session.timelineQueue=remain;
+ if(!remain.length&&session.timelineFrame){cancelAnimationFrame(session.timelineFrame);session.timelineFrame=0}
+}
+function pumpLiveTimeline(session){
+ if(call!==session||!session.timelineQueue?.length){session.timelineFrame=0;return}
+ const now=session.context.currentTime;
+ flushLiveTimeline(session,now);
+ if(session.timelineQueue.length&&call===session){
+  session.timelineFrame=requestAnimationFrame(()=>pumpLiveTimeline(session));
+ }else{
+  session.timelineFrame=0;
+ }
+}
+function scheduleLiveAction(session,atTime,run,meta={}){
+ if(!session)return;
+ session.timelineQueue.push({epoch:session.turnEpoch,step:meta.step??index,atTime,kind:meta.kind||'action',run});
+ session.timelineQueue.sort((a,b)=>a.atTime-b.atTime);
+ if(!session.timelineFrame)session.timelineFrame=requestAnimationFrame(()=>pumpLiveTimeline(session));
+}
 function stopAudio(session){
  for(const node of session.playing){try{node.stop()}catch{}}
  session.playing.clear();
@@ -328,7 +683,9 @@ function finishTurn(session){
 function endLive(message=''){
  const session=call;
  if(session){
-  call=null;clearTimeout(session.timer);finishTurn(session);stopAudio(session);
+  call=null;clearTimeout(session.timer);
+  flushLiveTimeline(session);cancelLiveTimeline(session,'end');
+  finishTurn(session);stopAudio(session);
   session.stream?.getTracks().forEach(t=>t.stop());
   session.input?.disconnect();session.processor?.disconnect();
   if(session.socket&&session.socket.readyState<2)session.socket.close();
@@ -348,13 +705,59 @@ function playChunk(session,chunk){
  for(let i=0;i<frames;i++){const v=raw.charCodeAt(i*2)|(raw.charCodeAt(i*2+1)<<8);floats[i]=(v>=32768?v-65536:v)/32768}
  const node=ctx.createBufferSource();node.buffer=buf;node.connect(ctx.destination);
  const when=Math.max(ctx.currentTime+0.015,session.playAt);
+ if(!session.audioTurnStartAt){
+  session.audioTurnStartAt=when;
+  if(session.interruptedCount>0)recordLiveMetric(session,'replyStartMs');
+  else recordLiveMetric(session,'audioStartMs');
+ }
  session.playAt=when+buf.duration;session.playing.add(node);
- node.onended=()=>{session.playing.delete(node);node.disconnect()};node.start(when);
+ node.onended=()=>{
+  session.playing.delete(node);node.disconnect();
+  if(call===session&&session.playing.size===0){
+   flushLiveTimeline(session);
+   if(session.turnCompletePending){
+    session.turnCompletePending=false;
+    session.audioTurnStartAt=0;
+    finishTurn(session);
+    liveLabel.textContent='麥克風開啟，可直接插話';
+   }
+  }
+ };
+ node.start(when);
 }
 function boardContext(){return JSON.stringify({學生課程範圍:lesson.studentScope||studentScope(),課程:lesson.title,目前步驟:index+1,白板:lesson.steps.slice(0,index+1),追問紀錄:turns.slice(-6),語言:tutorLanguage(classLocale())})}
 function liveStep(){const s=call;if(!s?.ready)return;
- finishTurn(s);stopAudio(s);s.step=index;
+ cancelLiveTimeline(s,'step');finishTurn(s);stopAudio(s);s.audioTurnStartAt=0;s.step=index;
  sendLive(s,{realtimeInput:{text:'學生已切換板書。請從這一步繼續：'+boardContext()}});
+}
+function applyLiveToolCall(session,f,epoch){
+ if(call!==session||session.step!==index||epoch!==session.turnEpoch)return;
+ const stepObj=lesson.steps[index];
+ if(f.name==='extend_history_visual'){
+  const changed=extendHistory(stepObj,f.args,{source:'live',epoch});
+  if(changed)recordLiveMetric(session,'followupDrawMs',{tool:f.name});
+  return;
+ }
+ if(f.name==='edit_diagram'){
+  const previous=(stepObj.drawing||[]).map(p=>({...p}));
+  if(editDrawing(stepObj,f.args?.changes,{markFollowup:true,source:'live',epoch})){
+   refreshFigure(stepObj);startChalk(1,false,previous);rememberLesson();
+   recordLiveMetric(session,session.interruptedCount>0?'followupDrawMs':'drawStartMs',{tool:f.name});
+  }
+  return;
+ }
+ if(f.name==='insert_practice_step'){
+  insertBridge(f.args);return;
+ }
+ const line=f.args?.line;
+ if(f.name==='write_board'&&typeof line==='string'&&line.trim()&&line.length<=500){
+  session.written.push(line);
+  const row=Object.assign(el('div',line),{className:'line'});
+  $('ink').append(row);
+  sweepHandwriting(row,Math.min(1100,Math.max(360,line.length*48)),()=>call===session&&epoch===session.turnEpoch);
+  setActiveTarget({kind:'line',id:'live-'+session.written.length,el:row});
+  recordLiveMetric(session,session.interruptedCount>0?'followupDrawMs':'drawStartMs',{tool:f.name});
+ }
 }
 async function liveEvent(session,raw){
  if(call!==session)return;
@@ -367,21 +770,56 @@ async function liveEvent(session,raw){
  if(m.error){endLive('即時服務回報錯誤，請確認模型權限與用量。');return}
  const content=m.serverContent;
  if(content){
-  if(content.interrupted){historyVersion++;stopChalk();stopAudio(session);liveLabel.textContent='正在聽你說…'}
+  if(content.interrupted){
+   session.interruptedCount=(session.interruptedCount||0)+1;
+   recordLiveMetric(session,'interruptMs');
+   cancelLiveTimeline(session,'interrupted');
+   stopAudio(session);
+   recordLiveMetric(session,'audioStopMs');
+   session.audioTurnStartAt=0;
+   finishTurn(session);
+   liveLabel.textContent='正在聽你說…';
+  }
   if(content.inputTranscription?.text)session.heard+=content.inputTranscription.text;
   if(content.outputTranscription?.text){session.said+=content.outputTranscription.text;$('narration').textContent=session.said}
-  if(!content.interrupted&&content.modelTurn?.parts?.some(p=>p.inlineData)&&session.visualStep!==lesson.steps[index]){session.visualStep=lesson.steps[index];animateHistory(session.visualStep)}
+  const hasAudio=content.modelTurn?.parts?.some(p=>p.inlineData?.mimeType?.startsWith('audio/pcm'));
   for(const part of content.modelTurn?.parts||[])if(!content.interrupted&&part.inlineData?.mimeType?.startsWith('audio/pcm'))playChunk(session,part.inlineData);
-  if(content.turnComplete){finishTurn(session);liveLabel.textContent='麥克風開啟，可直接插話'}
+  if(!content.interrupted&&hasAudio&&session.visualStep!==lesson.steps[index]){
+   session.visualStep=lesson.steps[index];
+   recordLiveMetric(session,'drawStartMs',{kind:'history-init'});
+   animateHistory(session.visualStep,session);
+  }
+  if(content.turnComplete){
+   if(session.playing.size===0){
+    flushLiveTimeline(session);
+    session.audioTurnStartAt=0;
+    finishTurn(session);
+    liveLabel.textContent='麥克風開啟，可直接插話';
+   }else{
+    session.turnCompletePending=true;
+   }
+  }
  }
  if(m.toolCall){
   const responses=[];
+  const epoch=session.turnEpoch;
   for(const f of m.toolCall.functionCalls||[]){
-   if(f.name==='extend_history_visual'){const changed=session.step===index&&extendHistory(lesson.steps[index],f.args);responses.push({id:f.id,name:f.name,response:{changed}});continue}
-   if(f.name==='edit_diagram'||f.name==='insert_practice_step'){let changed=false;if(session.step===index){const previous=lesson.steps[index].drawing||[];changed=f.name==='edit_diagram'?editDrawing(lesson.steps[index],f.args?.changes):insertBridge(f.args);if(changed&&f.name==='edit_diagram'){refreshFigure(lesson.steps[index]);startChalk(1,false,previous);rememberLesson()}}responses.push({id:f.id,name:f.name,response:{changed}});continue}
-   const line=f.args?.line,ok=f.name==='write_board'&&typeof line==='string'&&line.trim()&&line.length<=500&&session.step===index;
-   if(ok){session.written.push(line);$('ink').append(Object.assign(el('div',line),{className:'line'}))}
-   responses.push({id:f.id,name:f.name,response:{written:Boolean(ok)}});
+   let ok=false;
+   if(session.step===index){
+    if(f.name==='extend_history_visual')ok=Boolean(goodPlaces(f.args?.places).length||(Array.isArray(f.args?.events)&&f.args.events.some(p=>p?.date&&p?.event)));
+    else if(f.name==='edit_diagram')ok=Array.isArray(f.args?.changes)&&f.args.changes.some(c=>c&&typeof c.id==='string'&&shapeTypes.includes(c.kind));
+    else if(f.name==='insert_practice_step')ok=Boolean(!quizOpen&&lesson.steps.length<24&&f.args&&['title','line','say','ask'].every(k=>typeof f.args[k]==='string'&&f.args[k].trim()));
+    else if(f.name==='write_board'){const line=f.args?.line;ok=typeof line==='string'&&Boolean(line.trim())&&line.length<=500}
+   }
+   if(ok){
+    const anchorAt=session.playing.size>0?Math.min(session.playAt,session.context.currentTime+4.5):session.context.currentTime;
+    if(anchorAt<=session.context.currentTime+0.02){
+     applyLiveToolCall(session,f,epoch);
+    }else{
+     scheduleLiveAction(session,anchorAt,()=>applyLiveToolCall(session,f,epoch),{kind:f.name,step:session.step});
+    }
+   }
+   responses.push({id:f.id,name:f.name,response:f.name==='write_board'?{written:Boolean(ok)}:{changed:Boolean(ok)}});
   }
   sendLive(session,{toolResponse:{functionResponses:responses}});
  }
@@ -393,7 +831,7 @@ async function startLive(){
  interrupt();recognition?.stop();$('auto').checked=false;
  let session;
  try{
-  session={context:new AudioContext({sampleRate:16000}),playing:new Set(),playAt:0,ready:false,step:index,heard:'',said:'',written:[]};
+  session={context:new AudioContext({sampleRate:16000}),playing:new Set(),playAt:0,ready:false,step:index,heard:'',said:'',written:[],turnEpoch:0,timelineQueue:[],timelineFrame:0,audioTurnStartAt:0,turnCompletePending:false,interruptedCount:0,metrics:{audioStartMs:null,drawStartMs:null,interruptMs:null,audioStopMs:null,replyStartMs:null,followupDrawMs:null,events:[]}};
   call=session;liveButton.textContent='取消連線';liveButton.setAttribute('aria-pressed','true');
   liveLabel.textContent='請允許使用麥克風';const resumed=session.context.resume().catch(()=>{});
   if(call!==session)return;
@@ -413,7 +851,7 @@ async function startLive(){
   const socket=new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key='+encodeURIComponent(apiKey));
   session.socket=socket;socket.binaryType='arraybuffer';liveLabel.textContent='連接 Gemini Live…';
   session.timer=setTimeout(()=>{if(call===session)endLive('連線逾時，請重試。')},20000);
-  socket.onopen=()=>sendLive(session,{setup:{model:'models/'+$('liveModel').value.trim().replace(/^models\//,''),generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:$('tutorVoice').value}}}},systemInstruction:{parts:[{text:tutorLanguage(classLocale())+scopeRule+'你是這堂課的互動家教。每次引導一步並等學生回應。學生插話時先回應疑問。歷史課每次口頭追問或要求續講，必須呼叫 extend_history_visual，以中文在現有地圖加入相關地點或在時間線補上日期、事件與說明，再講解該處。在解釋新算式或重點時呼叫 write_board，每次寫一行，避免重複已有內容。如果需要畫圖或修正圖形，立刻使用 edit_diagram，為學生的迷思加入補講時使用 insert_practice_step。'+drawingGuide}]},inputAudioTranscription:{},outputAudioTranscription:{},tools:[{functionDeclarations:[historyTool,drawTool,bridgeTool,{name:'write_board',description:'在目前白板新增一行算式或教學重點',parameters:{type:'OBJECT',properties:{line:{type:'STRING'}},required:['line']}}]}]}});
+  socket.onopen=()=>sendLive(session,{setup:{model:'models/'+$('liveModel').value.trim().replace(/^models\//,''),generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:$('tutorVoice').value}}}},systemInstruction:{parts:[{text:tutorLanguage(classLocale())+scopeRule+'你是這堂課的互動家教。每次引導一步並等學生回應，不要一次長篇講完。學生插話時先簡短確認並回應疑問。歷史課每次口頭追問或要求續講，必須呼叫 extend_history_visual，以中文在現有地圖加入相關地點或在時間線補上日期、事件與說明，再講解該處。在解釋新算式或重點時呼叫 write_board，每次寫一行，避免重複已有內容。如果需要畫圖、因果箭頭或修正圖形，立刻使用 edit_diagram（沿用穩定 id 只傳差異變更），為學生的迷思加入補講時使用 insert_practice_step。'+drawingGuide}]},inputAudioTranscription:{},outputAudioTranscription:{},tools:[{functionDeclarations:[historyTool,drawTool,bridgeTool,{name:'write_board',description:'在目前白板新增一行算式或教學重點',parameters:{type:'OBJECT',properties:{line:{type:'STRING'}},required:['line']}}]}]}});
   socket.onmessage=e=>liveEvent(session,e.data).catch(()=>{if(call===session)endLive('即時回覆無法播放，請重新連線。')});
   socket.onclose=()=>{if(call===session)endLive(session.ready?'通話連線已結束，可重新連線。':'連線未完成，請在 Gemini 設定確認 Live 模型與金鑰權限。')};
   socket.onerror=()=>{if(call===session)endLive('無法連接 Gemini Live，請檢查網路及金鑰權限。')};
@@ -476,10 +914,10 @@ const physics={example:'projectile',title:'水平拋出的小球',steps:[
  {title:'球往哪裡走？',lines:['忽略空氣阻力。藍色箭頭表示速度。'],say:'球離開桌邊時水平向右飛。過一會兒，速度沿著軌跡的切線向右下方。',ask:'球向右移動，代表有一股力向右推它嗎？',drawing:pathSketch},
  {title:'用力預測下一瞬間',lines:['水平方向：速度不變','鉛直方向：向下的速度逐漸增加'],say:'重力改變鉛直速度。把不變的水平速度和逐漸變大的向下速度合起來，就得到彎曲的軌跡。',ask:'如果從相同高度把球水平拋得更快，落地時間會改變嗎？',drawing:[...pathSketch,...gravity]}
 ],quiz:'同一高度，一球放手落下，另一球水平拋出。忽略空氣阻力，哪顆先落地？',solution:'兩球同時落地。初始鉛直速度都為零，鉛直加速度也相同。'};
-const startProjectileLesson=()=>{lesson=structuredClone(physics);source=null;index=0;turns=[];quizOpen=false;$('history').replaceChildren();$('answer').value='';enterRoom();render()};
+const startProjectileLesson=()=>{lessonEpoch++;if(lessonAbort){lessonAbort.abort();lessonAbort=null;setBusy(false)}lesson=structuredClone(physics);ensureBoardDoc(lesson);source=null;index=0;turns=[];quizOpen=false;$('history').replaceChildren();$('answer').value='';enterRoom();render()};
 $('misconception').onclick=()=>{
  const s=lesson.steps[index];if(lesson.example!=='projectile'||s.corrected)return;
- interrupt();s.corrected=true;const previous=s.drawing;editDrawing(s,gravity);diagram(s);startChalk(1,false,previous);$('misconception').hidden=true;
+ interrupt();s.corrected=true;const previous=s.drawing;editDrawing(s,gravity,{markFollowup:true,source:'demo'});diagram(s);startChalk(1,false,previous);$('misconception').hidden=true;
  const explanation='藍色表示速度，紅色才是力。球離手後仍向右運動，水平方向的合力為零。';
  s.say=explanation;$('narration').textContent=explanation;
  turns.push({step:index,message:'向右飛就有向右的力嗎？',reply:explanation});$('history').append(el('p','你：向右飛就有向右的力嗎？'),el('p','老師：'+explanation));
@@ -501,15 +939,105 @@ const qingLesson={
 function drawTimeline(step,host){
  if(!Array.isArray(step.timeline)||!step.timeline.length)return;
  const list=el('ol','');list.className='timeline';list.setAttribute('aria-label','歷史時間線，可左右滑動');list.tabIndex=0;
- for(const event of step.timeline.slice(0,16)){
+ const items=step.timeline.slice(0,MAX_HISTORY_ITEMS);
+ let prevYear=null;
+ for(const event of items){
   if(!event||typeof event.date!=='string'||typeof event.event!=='string')continue;
   const row=el('li',''),details=el('details',''),summary=el('summary','');
-  summary.append(el('b',event.date),el('span',event.event));details.append(summary,el('p',String(event.detail||event.event)));row.append(details);list.append(row);
+  if(event.followup)row.classList.add('followup-event');
+  summary.append(el('b',event.date),el('span',event.event));
+  const m=String(event.date).match(/(前)?\s*(\d{1,4})/);
+  const curYear=m?(m[1]?-1:1)*Number(m[2]):null;
+  if(prevYear!==null&&curYear!==null&&curYear>prevYear){
+   const gap=el('small','隔 '+(curYear-prevYear)+' 年');
+   gap.className='time-gap';
+   summary.append(gap);
+  }
+  if(curYear!==null)prevYear=curYear;
+  details.append(summary,el('p',String(event.detail||event.event)));row.append(details);list.append(row);
  }
  host.append(list);
 }
+let boardZoom=1,boardPanX=0,boardPanY=0;
+function applyBoardTransform(){
+ const vp=$('boardViewport'),paper=document.querySelector('.paper');
+ if(!vp||!paper)return;
+ const isDefault=Math.abs(boardZoom-1)<0.01&&Math.abs(boardPanX)<1&&Math.abs(boardPanY)<1;
+ paper.style.transform=isDefault?'':'translate('+boardPanX.toFixed(1)+'px,'+boardPanY.toFixed(1)+'px) scale('+boardZoom.toFixed(2)+')';
+ vp.classList.toggle('zoomed',!isDefault);
+ if($('zoomReset'))$('zoomReset').textContent=Math.round(boardZoom*100)+'%';
+}
+function resetBoardView(){
+ boardZoom=1;boardPanX=0;boardPanY=0;
+ applyBoardTransform();
+}
+function zoomBoardBy(delta){
+ const next=Math.max(0.5,Math.min(2.4,Number((boardZoom+delta).toFixed(2))));
+ if(next===1){resetBoardView();return}
+ boardZoom=next;
+ const vp=$('boardViewport');
+ if(vp){
+  const w=vp.clientWidth||390;
+  boardPanX=Math.min(40,Math.max(-w*0.8,boardPanX));
+ }
+ applyBoardTransform();
+}
+function jumpToActiveBoardTarget(){
+ resetBoardView();
+ const docTarget=ensureBoardDoc().activeTarget;
+ const elTarget=docTarget?.el?.isConnected?docTarget.el:(docTarget?.elId&&$(docTarget.elId))||document.querySelector('.board');
+ if(!elTarget)return;
+ elTarget.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});
+ elTarget.classList.remove('active-focus-pulse');
+ void elTarget.offsetWidth;
+ elTarget.classList.add('active-focus-pulse');
+}
+$('zoomIn')?.addEventListener('click',()=>zoomBoardBy(0.25));
+$('zoomOut')?.addEventListener('click',()=>zoomBoardBy(-0.25));
+$('zoomReset')?.addEventListener('click',resetBoardView);
+$('jumpActive')?.addEventListener('click',jumpToActiveBoardTarget);
+(()=>{
+ const vp=$('boardViewport');if(!vp)return;
+ const pointers=new Map();
+ let dragOrigin=null,pinchStart=null;
+ vp.addEventListener('wheel',e=>{
+  if(!e.ctrlKey&&!e.metaKey)return;
+  e.preventDefault();
+  zoomBoardBy(e.deltaY<0?0.15:-0.15);
+ },{passive:false});
+ vp.addEventListener('pointerdown',e=>{
+  if(e.target.closest('button,summary,details,a,input,select,textarea,.timeline'))return;
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pointers.size===2){
+   const pts=[...pointers.values()];
+   pinchStart={dist:Math.hypot(pts[1].x-pts[0].x,pts[1].y-pts[0].y)||1,zoom:boardZoom};
+   dragOrigin=null;
+  }else if(pointers.size===1&&boardZoom!==1){
+   dragOrigin={x:e.clientX-boardPanX,y:e.clientY-boardPanY};
+   vp.classList.add('panning');
+  }
+ });
+ vp.addEventListener('pointermove',e=>{
+  if(!pointers.has(e.pointerId))return;
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pointers.size===2&&pinchStart){
+   const pts=[...pointers.values()];
+   const dist=Math.hypot(pts[1].x-pts[0].x,pts[1].y-pts[0].y)||1;
+   boardZoom=Math.max(0.5,Math.min(2.4,Number((pinchStart.zoom*dist/pinchStart.dist).toFixed(2))));
+   applyBoardTransform();
+  }else if(pointers.size===1&&dragOrigin){
+   boardPanX=e.clientX-dragOrigin.x;
+   boardPanY=e.clientY-dragOrigin.y;
+   applyBoardTransform();
+  }
+ });
+ const endPtr=e=>{pointers.delete(e.pointerId);if(pointers.size<2)pinchStart=null;if(!pointers.size){dragOrigin=null;vp.classList.remove('panning')}};
+ vp.addEventListener('pointerup',endPtr);
+ vp.addEventListener('pointercancel',endPtr);
+})();
 function startHistory(){
- lesson=structuredClone(qingLesson);source=null;index=0;turns=[];quizOpen=false;$('history').replaceChildren();$('answer').value='';enterRoom();render();
+ lessonEpoch++;if(lessonAbort){lessonAbort.abort();lessonAbort=null;setBusy(false)}
+ lesson=structuredClone(qingLesson);ensureBoardDoc(lesson);source=null;index=0;turns=[];quizOpen=false;$('history').replaceChildren();$('answer').value='';enterRoom();render();
 }
 $('historyDemo').onclick=startHistory;
 $('historyWhy').onclick=()=>{
