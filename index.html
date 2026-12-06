@@ -11,6 +11,17 @@ body:not(.home){background:radial-gradient(ellipse at center,#fff 46%,#fffdf3)}b
 
 #liveModel{width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;font:inherit}#liveLabel:not(:empty){display:inline-block;background:#fff1ba;color:#263047;padding:3px 12px;border-radius:20px}#talkBtn[aria-pressed=true]{background:#1f2a44;color:white}
 .timeline{padding-left:1rem;list-style:none}.timeline li{border-left:2px solid #e2c369;padding:4px 0 4px 16px}.timeline details{margin:0}.timeline summary{color:#283952;line-height:1.6}.timeline summary b{color:#845a09;margin-right:12px}.timeline p{margin:6px 0;color:#43526b}.timeline summary:focus-visible{outline:2px solid #957015}#resumeLesson{display:block;margin:18px auto 0}
+</style><style>
+#visual .timeline{display:flex;align-items:flex-start;gap:0;list-style:none;overflow-x:auto;max-width:100%;padding:22px 6px 12px;margin:14px 0;scroll-snap-type:x proximity}
+#visual .timeline>li{position:relative;flex:0 0 155px;border:0;border-top:2px solid #52665f;border-radius:0;background:transparent;padding:20px 10px 10px;scroll-snap-align:start;box-shadow:none;min-width:0}
+#visual .timeline>li:before{content:'';position:absolute;top:-6px;left:17px;width:9px;height:9px;border-radius:50%;background:#52665f}
+#visual .timeline summary{display:block;cursor:pointer;line-height:1.65}
+#visual .timeline summary b{display:block;color:#284c43}
+#visual .timeline summary span{display:block;white-space:normal}
+#visual .timeline p{font-size:.9rem;line-height:1.65;white-space:normal}
+#visual .timeline .followup-event{border-top-color:#b3483f}
+#visual .timeline .followup-event:before{background:#b3483f}
+#visual .timeline .followup-event summary{color:#a73d35}
 </style><style>.curriculum{margin:14px auto;max-width:44rem;text-align:left;border:1px solid #dadfdc;border-radius:12px;padding:10px 14px;background:white;color:#23332c}.curriculum summary{cursor:pointer;font-weight:650}.curriculum label{display:inline-flex;flex-direction:column;gap:3px;margin:8px 8px 0 0;font-size:.86rem}.curriculum select{font:inherit;max-width:100%;padding:6px;border-radius:6px}.curriculum #scopeResults p{margin:7px 0}.curriculum #scopeResults a{text-decoration:underline;color:#285c58}.curriculum #scopeResults{font-size:.9rem;line-height:1.6}</style>
 <body class="home"><header><div class="brand"><mark>一方</mark>白板</div><button id="menu" aria-label="課程選單" title="課程選單">☰</button><div class="actions"><button id="cloudOpen" hidden>雲端學習空間</button><button id="space">學習空間</button><button id="exitLesson">回首頁</button><button id="notes">下載筆記</button><button id="settings">Gemini 設定</button></div></header>
 <div id="landing"><h1>卡住了？<mark>畫給你看。</mark></h1><p>把不懂的題目、作業照片或筆記帶來，讓老師在白板上一邊畫、一邊講。</p><div id="modes"><button data-mode="主題探索" aria-pressed="true">▤　主題探索</button><button data-mode="考試準備" aria-pressed="false">ϟ　考試準備</button><button data-mode="作業指導" aria-pressed="false">✎　作業指導</button></div><div id="composer"></div><details class="curriculum" open><summary>彰化國中課程</summary><label>學校<select id="scopeSchool"><option value="">選擇學校</option></select></label><label>年級<select id="scopeGrade"><option value="">選擇年級</option><option>七年級</option><option>八年級</option><option>九年級</option></select></label><div id="scopeResults" aria-live="polite" style="max-height:34vh;overflow:auto;overflow-wrap:anywhere"></div></details><p id="homeStatus" role="status"></p><div id="ideas"></div><button id="tryDemo">體驗示範課</button> <button id="historyDemo">體驗歷史課</button> <button id="resumeLesson" hidden></button> <button id="physicsDemo">猜猜哪顆球先落地</button></div>
@@ -217,7 +228,7 @@ function extendHistory(step,args){
  if(changed){
  const host=$('visual');
  if(args?.places?.length){const staging=document.createElement('div');drawHistoryMap(step,staging);const next=staging.firstChild,previous=host.querySelector('.history-map');if(next){if(previous)previous.replaceWith(next);else host.append(next)}}
- if(args?.events?.length){const staging=document.createElement('div');drawTimeline(step,staging);const fresh=staging.firstChild,existing=host.querySelector('.timeline');if(fresh&&existing){const key=row=>row.querySelector('summary')?.textContent;const retained=new Map([...existing.children].map(row=>[key(row),row]));for(const row of [...fresh.children]){const prior=retained.get(key(row));if(prior){prior.querySelector('p').textContent=row.querySelector('p').textContent;existing.append(prior)}else{existing.append(row);if(!matchMedia('(prefers-reduced-motion: reduce)').matches)row.animate([{opacity:0},{opacity:1}],450)}}}else if(fresh)host.append(fresh)}
+ if(args?.events?.length){const staging=document.createElement('div');drawTimeline(step,staging);const fresh=staging.firstChild,existing=host.querySelector('.timeline');if(fresh&&existing){const key=row=>row.querySelector('summary')?.textContent;const retained=new Map([...existing.children].map(row=>[key(row),row]));for(const row of [...fresh.children]){const prior=retained.get(key(row));if(prior){prior.querySelector('p').textContent=row.querySelector('p').textContent;existing.append(prior)}else{row.classList.add('followup-event');existing.append(row);if(!matchMedia('(prefers-reduced-motion: reduce)').matches)row.animate([{opacity:0},{opacity:1}],450)}}}else if(fresh)host.append(fresh)}
  rememberLesson()
  }return changed
 }
@@ -489,7 +500,7 @@ const qingLesson={
 };
 function drawTimeline(step,host){
  if(!Array.isArray(step.timeline)||!step.timeline.length)return;
- const list=el('ol','');list.className='timeline';
+ const list=el('ol','');list.className='timeline';list.setAttribute('aria-label','歷史時間線，可左右滑動');list.tabIndex=0;
  for(const event of step.timeline.slice(0,16)){
   if(!event||typeof event.date!=='string'||typeof event.event!=='string')continue;
   const row=el('li',''),details=el('details',''),summary=el('summary','');
